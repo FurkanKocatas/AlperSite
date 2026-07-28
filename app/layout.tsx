@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Semikon Elektronik",
     description: "Fikrinizi akıma dönüştürüyoruz.",
-    images: ["/og.png"],
+    images: ["/og-v2.png"],
     locale: "tr_TR",
     type: "website",
   },
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Semikon Elektronik",
     description: "Fikrinizi akıma dönüştürüyoruz.",
-    images: ["/og.png"],
+    images: ["/og-v2.png"],
   },
 };
 
