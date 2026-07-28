@@ -141,6 +141,11 @@ export default function SemikonExperience() {
         <div className="hero-grid" aria-hidden="true" />
         <div className="scene-wrap">
           <PCBExperience />
+          <div className="pcb-interaction-hint" aria-hidden="true">
+            <i />
+            <span>ENERJİ AKIŞI</span>
+            <strong>KARTA DOKUN</strong>
+          </div>
         </div>
         <div className="hero-vignette" aria-hidden="true" />
         <div className="hero-copy">

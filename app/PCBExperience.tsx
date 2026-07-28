@@ -71,18 +71,18 @@ function ElectricityPulse({
   return (
     <>
       <mesh ref={halo}>
-        <sphereGeometry args={[0.1, 12, 12]} />
+        <sphereGeometry args={[0.16, 14, 14]} />
         <meshBasicMaterial
           color={color}
           transparent
-          opacity={0.18}
+          opacity={0.3}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
         />
       </mesh>
       <mesh ref={pulse}>
-        <sphereGeometry args={[0.055, 14, 14]} />
+        <sphereGeometry args={[0.085, 16, 16]} />
         <meshBasicMaterial color="#ffffff" toneMapped={false} />
       </mesh>
     </>
@@ -115,7 +115,7 @@ function ElectricLane({
     [curve]
   );
   const glowGeometry = useMemo(
-    () => new THREE.TubeGeometry(curve, 56, 0.052, 6, false),
+    () => new THREE.TubeGeometry(curve, 56, 0.075, 6, false),
     [curve]
   );
 
@@ -135,9 +135,9 @@ function ElectricLane({
           ref={glow}
           color={color}
           emissive={color}
-          emissiveIntensity={2}
+          emissiveIntensity={3}
           transparent
-          opacity={0.32}
+          opacity={0.52}
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
@@ -164,6 +164,14 @@ function Processor({ activity }: { activity: MutableRefObject<number> }) {
       if (object instanceof THREE.Mesh) {
         object.castShadow = true;
         object.receiveShadow = true;
+        const materials = Array.isArray(object.material)
+          ? object.material
+          : [object.material];
+        for (const sourceMaterial of materials) {
+          const material = sourceMaterial as THREE.MeshStandardMaterial;
+          material.envMapIntensity = 2.2;
+          material.roughness = Math.min(material.roughness ?? 0.4, 0.3);
+        }
       }
     });
     return clone;
@@ -174,18 +182,17 @@ function Processor({ activity }: { activity: MutableRefObject<number> }) {
   useFrame(({ clock }) => {
     if (!group.current) return;
     const boost = activity.current;
-    group.current.position.y = 0.38 + Math.sin(clock.elapsedTime * 1.7) * 0.015 + boost * 0.055;
+    group.current.position.y = 0.37 + Math.sin(clock.elapsedTime * 1.7) * 0.018 + boost * 0.055;
     group.current.rotation.y = Math.sin(clock.elapsedTime * 0.45) * 0.025;
-    const scale = 0.39 + boost * 0.018;
+    const scale = 1 + boost * 0.035;
     group.current.scale.setScalar(scale);
     if (core.current) core.current.emissiveIntensity = 1.5 + boost * 4.5;
   });
 
   return (
-    <group ref={group} scale={0.39} rotation={[-Math.PI / 2, 0, 0]}>
-      <primitive object={processor} />
-      <mesh position={[0, 0, 0.13]} rotation={[Math.PI / 2, 0, 0]} scale={1 / 0.39}>
-        <boxGeometry args={[0.56, 0.018, 0.39]} />
+    <group ref={group}>
+      <primitive object={processor} scale={0.43} rotation={[-Math.PI / 2, 0, 0]} />
+      <RoundedBox position={[0, 0.095, 0]} args={[0.78, 0.12, 0.56]} radius={0.055} smoothness={4}>
         <meshStandardMaterial
           ref={core}
           color="#f9e900"
@@ -195,7 +202,12 @@ function Processor({ activity }: { activity: MutableRefObject<number> }) {
           roughness={0.18}
           toneMapped={false}
         />
+      </RoundedBox>
+      <mesh position={[0, 0.162, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[0.53, 0.3]} />
+        <meshBasicMaterial color="#fffbd2" toneMapped={false} />
       </mesh>
+      <pointLight position={[0, 0.45, 0]} color="#ffed00" intensity={4} distance={3.2} />
     </group>
   );
 }
@@ -330,6 +342,7 @@ export default function PCBExperience() {
       dpr={[1, 1.6]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       shadows
+      style={{ cursor: "grab" }}
     >
       <fog attach="fog" args={["#070908", 9, 16]} />
       <SceneLights />

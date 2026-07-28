@@ -83,13 +83,41 @@ button { font: inherit; }
   background-size: 64px 64px;
   mask-image: linear-gradient(to bottom, transparent, black 22%, black 82%, transparent);
 }
-.scene-wrap { position: absolute; inset: 0 -8% 0 34%; z-index: -1; }
+.scene-wrap { position: absolute; inset: 0 -8% 0 34%; z-index: 1; }
 .scene-wrap:after {
   content: "";
   position: absolute; inset: 0;
   background: radial-gradient(circle at 54% 50%, transparent 0 30%, rgba(7,9,8,.18) 55%, rgba(7,9,8,.72) 100%);
   pointer-events: none;
 }
+.pcb-interaction-hint {
+  position: absolute;
+  right: 12%;
+  bottom: 11%;
+  display: grid;
+  grid-template-columns: 9px auto;
+  column-gap: 10px;
+  padding: 11px 14px;
+  color: #c7d0ca;
+  border: 1px solid rgba(42,255,213,.28);
+  background: rgba(5,12,10,.66);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  font-family: var(--font-geist-mono);
+}
+.pcb-interaction-hint i {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 14px var(--cyan);
+  animation: pcb-status 1.15s ease-in-out infinite alternate;
+}
+.pcb-interaction-hint span { font-size: 7px; letter-spacing: .18em; opacity: .6; }
+.pcb-interaction-hint strong { margin-top: 3px; font-size: 9px; letter-spacing: .1em; color: #fff; }
+@keyframes pcb-status { to { opacity: .35; transform: scale(.7); } }
 .hero-vignette {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background:
@@ -288,6 +316,7 @@ footer a:hover { color: var(--yellow); }
   .mobile-menu a { padding: 22px 0; font-size: clamp(32px, 9vw, 62px); border-bottom: 1px solid var(--line); letter-spacing: -.05em; }
   .mobile-menu span { font: 500 9px var(--font-geist-mono); color: var(--yellow); margin-right: 18px; }
   .scene-wrap { inset: 12% -38% 10% 5%; opacity: .72; }
+  .pcb-interaction-hint { right: 29%; bottom: 5%; }
   .hero-vignette { background: linear-gradient(0deg,#070908 7%,rgba(7,9,8,.25) 58%,#070908 100%); }
   .hero-copy { padding-inline: 7vw; justify-content: flex-end; padding-bottom: 110px; }
   .hero h1 { font-size: clamp(48px, 13vw, 92px); }
