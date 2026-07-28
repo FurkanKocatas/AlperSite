@@ -1,188 +1,312 @@
 "use client";
 
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Canvas, ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
   Environment,
-  Float,
   OrbitControls,
   RoundedBox,
   Sparkles,
   useGLTF,
 } from "@react-three/drei";
-import { Suspense, useMemo, useRef } from "react";
+import { MutableRefObject, Suspense, useMemo, useRef } from "react";
 import * as THREE from "three";
 
-const traceDefinitions = [
-  [[-3.5, 1.6], [-2.4, 1.6], [-1.8, 0.8], [-0.9, 0.8], [-0.45, 0.35]],
-  [[-3.5, 0.6], [-2.7, 0.6], [-2.1, 0.1], [-0.5, 0.1]],
-  [[-3.5, -1.5], [-2.4, -1.5], [-1.7, -0.8], [-0.55, -0.8]],
-  [[3.5, 1.45], [2.5, 1.45], [1.8, 0.8], [0.5, 0.8]],
-  [[3.5, 0.2], [2.6, 0.2], [1.9, -0.4], [0.5, -0.4]],
-  [[3.5, -1.55], [2.3, -1.55], [1.55, -0.9], [0.5, -0.9]],
-  [[-0.1, 2.2], [-0.1, 1.5], [0.25, 1.2]],
-  [[0.3, -2.2], [0.3, -1.6], [-0.1, -1.25]],
+type Point = [number, number];
+
+const electricLanes: Point[][] = [
+  [[-0.62, 0.48], [-1.18, 0.48], [-1.66, 0.96], [-2.62, 0.96], [-3.5, 1.72]],
+  [[-0.68, 0.18], [-1.42, 0.18], [-1.9, 0.62], [-2.82, 0.62], [-3.55, 0.62]],
+  [[-0.68, -0.18], [-1.52, -0.18], [-2.02, -0.55], [-2.84, -0.55], [-3.55, -0.55]],
+  [[-0.62, -0.5], [-1.25, -0.5], [-1.78, -1.02], [-2.72, -1.02], [-3.5, -1.78]],
+  [[0.62, 0.48], [1.2, 0.48], [1.72, 1.02], [2.56, 1.02], [3.5, 1.72]],
+  [[0.68, 0.18], [1.46, 0.18], [1.96, 0.62], [2.84, 0.62], [3.55, 0.62]],
+  [[0.68, -0.18], [1.45, -0.18], [2.02, -0.58], [2.82, -0.58], [3.55, -0.58]],
+  [[0.62, -0.5], [1.2, -0.5], [1.75, -1.04], [2.72, -1.04], [3.5, -1.78]],
+  [[-0.38, 0.66], [-0.38, 1.02], [-0.9, 1.45], [-0.9, 2.12]],
+  [[0.34, 0.66], [0.34, 1.2], [0.82, 1.58], [0.82, 2.12]],
+  [[-0.34, -0.66], [-0.34, -1.18], [-0.88, -1.56], [-0.88, -2.12]],
+  [[0.38, -0.66], [0.38, -1.08], [0.95, -1.55], [0.95, -2.12]],
 ];
 
-function Trace({
-  points,
-  index,
+const componentData = [
+  [-2.74, -1.54, 0.5, 0.19, 0.2],
+  [-2.18, -1.53, 0.28, 0.15, 0.22],
+  [-2.68, 1.45, 0.58, 0.18, 0.2],
+  [-1.9, 1.65, 0.32, 0.14, 0.2],
+  [2.56, 1.5, 0.62, 0.2, 0.24],
+  [2.96, 0.82, 0.3, 0.17, 0.3],
+  [2.58, -1.5, 0.52, 0.18, 0.22],
+  [1.84, -1.76, 0.26, 0.14, 0.24],
+  [-1.52, -1.72, 0.28, 0.14, 0.2],
+  [1.5, 1.72, 0.3, 0.15, 0.2],
+] as const;
+
+function ElectricityPulse({
+  curve,
+  lane,
+  offset,
+  activity,
 }: {
-  points: number[][];
-  index: number;
+  curve: THREE.CatmullRomCurve3;
+  lane: number;
+  offset: number;
+  activity: MutableRefObject<number>;
 }) {
   const pulse = useRef<THREE.Mesh>(null);
+  const halo = useRef<THREE.Mesh>(null);
+  const color = lane % 4 === 0 ? "#ffed00" : "#2affd5";
+
+  useFrame(({ clock }) => {
+    const boost = activity.current;
+    const t = (clock.elapsedTime * (0.22 + boost * 0.34) + offset + lane * 0.073) % 1;
+    const position = curve.getPointAt(t);
+    const envelope = Math.sin(t * Math.PI);
+    const size = (0.55 + boost * 0.85) * (0.55 + envelope * 0.45);
+    pulse.current?.position.copy(position);
+    halo.current?.position.copy(position);
+    pulse.current?.scale.setScalar(size);
+    halo.current?.scale.setScalar(size * 1.8);
+  });
+
+  return (
+    <>
+      <mesh ref={halo}>
+        <sphereGeometry args={[0.1, 12, 12]} />
+        <meshBasicMaterial
+          color={color}
+          transparent
+          opacity={0.18}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh ref={pulse}>
+        <sphereGeometry args={[0.055, 14, 14]} />
+        <meshBasicMaterial color="#ffffff" toneMapped={false} />
+      </mesh>
+    </>
+  );
+}
+
+function ElectricLane({
+  points,
+  lane,
+  activity,
+}: {
+  points: Point[];
+  lane: number;
+  activity: MutableRefObject<number>;
+}) {
+  const glow = useRef<THREE.MeshStandardMaterial>(null);
+  const color = lane % 4 === 0 ? "#ffed00" : "#20f2c8";
   const curve = useMemo(
     () =>
       new THREE.CatmullRomCurve3(
-        points.map(([x, y]) => new THREE.Vector3(x, 0.18, y)),
+        points.map(([x, z]) => new THREE.Vector3(x, 0.2, z)),
         false,
         "catmullrom",
         0.02
       ),
     [points]
   );
-  const geometry = useMemo(() => new THREE.TubeGeometry(curve, 42, 0.018, 6, false), [curve]);
+  const copperGeometry = useMemo(
+    () => new THREE.TubeGeometry(curve, 56, 0.03, 6, false),
+    [curve]
+  );
+  const glowGeometry = useMemo(
+    () => new THREE.TubeGeometry(curve, 56, 0.052, 6, false),
+    [curve]
+  );
 
   useFrame(({ clock }) => {
-    if (!pulse.current) return;
-    const t = (clock.getElapsedTime() * 0.18 + index * 0.137) % 1;
-    pulse.current.position.copy(curve.getPointAt(t));
+    if (!glow.current) return;
+    glow.current.emissiveIntensity =
+      1.2 + activity.current * 3.4 + Math.sin(clock.elapsedTime * 3 + lane) * 0.22;
   });
 
   return (
     <>
-      <mesh geometry={geometry}>
+      <mesh geometry={copperGeometry}>
+        <meshStandardMaterial color="#9b7138" metalness={0.9} roughness={0.24} />
+      </mesh>
+      <mesh geometry={glowGeometry}>
         <meshStandardMaterial
-          color={index % 3 === 0 ? "#ffed00" : "#25f6d2"}
-          emissive={index % 3 === 0 ? "#ffed00" : "#25f6d2"}
-          emissiveIntensity={4}
+          ref={glow}
+          color={color}
+          emissive={color}
+          emissiveIntensity={2}
+          transparent
+          opacity={0.32}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
           toneMapped={false}
         />
       </mesh>
-      <mesh ref={pulse}>
-        <sphereGeometry args={[0.07, 16, 16]} />
-        <meshBasicMaterial color="#ffffff" toneMapped={false} />
-        <pointLight color={index % 3 === 0 ? "#ffed00" : "#25f6d2"} intensity={2} distance={1.2} />
-      </mesh>
-    </>
-  );
-}
-
-function PinRow({ x }: { x: number }) {
-  return (
-    <>
-      {Array.from({ length: 9 }, (_, i) => (
-        <mesh key={i} position={[x, 0.33, -0.72 + i * 0.18]}>
-          <boxGeometry args={[0.38, 0.045, 0.06]} />
-          <meshStandardMaterial color="#e2b24b" metalness={0.95} roughness={0.25} />
-        </mesh>
+      {[0, 0.34, 0.68].map((offset) => (
+        <ElectricityPulse
+          key={offset}
+          curve={curve}
+          lane={lane}
+          offset={offset}
+          activity={activity}
+        />
       ))}
     </>
   );
 }
 
-function ComponentField() {
-  const parts = useMemo(
-    () =>
-      [
-        [-2.65, 0.28, -1.65, 0.38, 0.16, 0.16],
-        [-2.2, 0.28, -1.65, 0.28, 0.12, 0.2],
-        [-2.65, 0.28, 1.18, 0.54, 0.17, 0.2],
-        [-1.9, 0.28, 1.48, 0.32, 0.14, 0.19],
-        [2.45, 0.28, 1.55, 0.62, 0.18, 0.24],
-        [2.9, 0.28, 0.75, 0.3, 0.15, 0.3],
-        [2.55, 0.28, -1.48, 0.48, 0.16, 0.2],
-        [1.85, 0.28, -1.72, 0.24, 0.12, 0.22],
-        [-1.45, 0.28, -1.65, 0.26, 0.12, 0.18],
-        [1.45, 0.28, 1.65, 0.28, 0.14, 0.18],
-      ] as const,
-    []
-  );
-  const caps = [
-    [-2.9, 1.7], [-2.3, 1.7], [2.95, -0.9], [2.8, -1.25], [1.8, 1.5],
-  ];
+function Processor({ activity }: { activity: MutableRefObject<number> }) {
+  const { scene } = useGLTF("/assets/cpu-ipoly3d-cc0.glb");
+  const processor = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
+    return clone;
+  }, [scene]);
+  const group = useRef<THREE.Group>(null);
+  const core = useRef<THREE.MeshStandardMaterial>(null);
+
+  useFrame(({ clock }) => {
+    if (!group.current) return;
+    const boost = activity.current;
+    group.current.position.y = 0.38 + Math.sin(clock.elapsedTime * 1.7) * 0.015 + boost * 0.055;
+    group.current.rotation.y = Math.sin(clock.elapsedTime * 0.45) * 0.025;
+    const scale = 0.39 + boost * 0.018;
+    group.current.scale.setScalar(scale);
+    if (core.current) core.current.emissiveIntensity = 1.5 + boost * 4.5;
+  });
 
   return (
+    <group ref={group} scale={0.39} rotation={[-Math.PI / 2, 0, 0]}>
+      <primitive object={processor} />
+      <mesh position={[0, 0, 0.13]} rotation={[Math.PI / 2, 0, 0]} scale={1 / 0.39}>
+        <boxGeometry args={[0.56, 0.018, 0.39]} />
+        <meshStandardMaterial
+          ref={core}
+          color="#f9e900"
+          emissive="#ffed00"
+          emissiveIntensity={2}
+          metalness={0.35}
+          roughness={0.18}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+function Components() {
+  return (
     <>
-      {parts.map(([x, y, z, w, h, d], i) => (
-        <RoundedBox key={i} position={[x, y, z]} args={[w, h, d]} radius={0.035} smoothness={3}>
-          <meshStandardMaterial color={i % 3 === 0 ? "#d8c7a1" : "#101413"} metalness={0.65} roughness={0.35} />
+      {componentData.map(([x, z, width, height, depth], index) => (
+        <RoundedBox
+          key={`${x}-${z}`}
+          position={[x, 0.27, z]}
+          args={[width, height, depth]}
+          radius={0.035}
+          smoothness={3}
+        >
+          <meshStandardMaterial
+            color={index % 3 === 0 ? "#d6c5a0" : "#0d1211"}
+            metalness={0.7}
+            roughness={0.32}
+          />
         </RoundedBox>
       ))}
-      {caps.map(([x, z], i) => (
-        <group key={i} position={[x, 0.33, z]}>
+      {[[-3, 1.85], [-2.55, 1.85], [2.92, -1.12], [2.92, -1.52]].map(([x, z]) => (
+        <group key={`${x}-${z}`} position={[x, 0.34, z]}>
           <mesh>
             <cylinderGeometry args={[0.12, 0.12, 0.28, 18]} />
-            <meshStandardMaterial color="#152a28" metalness={0.75} roughness={0.28} />
+            <meshStandardMaterial color="#172927" metalness={0.75} roughness={0.28} />
           </mesh>
           <mesh position={[0, 0.145, 0]}>
             <cylinderGeometry args={[0.115, 0.115, 0.014, 18]} />
-            <meshStandardMaterial color="#c7b993" metalness={0.9} roughness={0.2} />
+            <meshStandardMaterial color="#cabd99" metalness={0.92} roughness={0.18} />
           </mesh>
         </group>
       ))}
     </>
-  );
-}
-
-function ImportedPCB() {
-  const { scene } = useGLTF("/assets/pcb-cc0.glb");
-  const model = useMemo(() => scene.clone(), [scene]);
-  return (
-    <Float speed={1.4} rotationIntensity={0.35} floatIntensity={0.4}>
-      <primitive object={model} scale={0.45} position={[3.4, 1.9, -1.8]} rotation={[0.2, -0.6, 0.35]} />
-    </Float>
   );
 }
 
 function Board() {
   const board = useRef<THREE.Group>(null);
+  const activity = useRef(0.2);
+  const hovering = useRef(false);
   const { pointer } = useThree();
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     if (!board.current) return;
-    board.current.rotation.z = THREE.MathUtils.lerp(board.current.rotation.z, pointer.x * 0.08, 0.03);
-    board.current.rotation.x = THREE.MathUtils.lerp(
+    const ambientEnergy = hovering.current ? 0.42 : 0.18;
+    activity.current = THREE.MathUtils.damp(activity.current, ambientEnergy, 2.4, delta);
+    board.current.rotation.z = THREE.MathUtils.damp(
+      board.current.rotation.z,
+      -0.06 + pointer.x * 0.075,
+      3,
+      delta
+    );
+    board.current.rotation.x = THREE.MathUtils.damp(
       board.current.rotation.x,
-      -0.62 + pointer.y * 0.06 + Math.sin(clock.getElapsedTime() * 0.35) * 0.018,
-      0.03
+      -0.62 + pointer.y * 0.055 + Math.sin(clock.elapsedTime * 0.35) * 0.015,
+      3,
+      delta
     );
   });
 
+  const surge = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    activity.current = 1.55;
+  };
+
   return (
-    <group ref={board} rotation={[-0.62, -0.14, -0.06]} position={[1.05, -0.1, 0]}>
-      <RoundedBox args={[7.6, 0.24, 4.8]} radius={0.16} smoothness={5}>
-        <meshPhysicalMaterial color="#071411" roughness={0.32} metalness={0.35} clearcoat={0.9} clearcoatRoughness={0.2} />
+    <group
+      ref={board}
+      rotation={[-0.62, -0.14, -0.06]}
+      position={[1.05, -0.1, 0]}
+      onPointerEnter={() => { hovering.current = true; }}
+      onPointerLeave={() => { hovering.current = false; }}
+      onPointerDown={surge}
+    >
+      <RoundedBox args={[7.6, 0.24, 4.8]} radius={0.16} smoothness={5} receiveShadow>
+        <meshPhysicalMaterial
+          color="#061512"
+          roughness={0.3}
+          metalness={0.38}
+          clearcoat={0.95}
+          clearcoatRoughness={0.18}
+        />
       </RoundedBox>
-      <RoundedBox position={[0, 0.13, 0]} args={[7.38, 0.03, 4.58]} radius={0.12} smoothness={4}>
-        <meshStandardMaterial color="#0c211d" roughness={0.55} metalness={0.25} />
+      <RoundedBox position={[0, 0.13, 0]} args={[7.38, 0.035, 4.58]} radius={0.12} smoothness={4}>
+        <meshStandardMaterial color="#0a241e" roughness={0.52} metalness={0.28} />
       </RoundedBox>
 
-      {traceDefinitions.map((points, i) => <Trace key={i} points={points} index={i} />)}
+      {electricLanes.map((points, lane) => (
+        <ElectricLane key={lane} points={points} lane={lane} activity={activity} />
+      ))}
 
-      <group position={[0, 0.23, 0]}>
-        <RoundedBox args={[1.15, 0.25, 1.55]} radius={0.12} smoothness={4}>
-          <meshPhysicalMaterial color="#070909" metalness={0.7} roughness={0.22} clearcoat={1} />
+      <group position={[0, 0.2, 0]}>
+        <RoundedBox args={[1.64, 0.16, 1.64]} radius={0.13} smoothness={4}>
+          <meshPhysicalMaterial color="#0b0e0d" metalness={0.78} roughness={0.2} clearcoat={1} />
         </RoundedBox>
-        <RoundedBox position={[0, 0.14, 0]} args={[0.65, 0.035, 0.46]} radius={0.05} smoothness={3}>
-          <meshBasicMaterial color="#ffed00" toneMapped={false} />
-        </RoundedBox>
-        <PinRow x={-0.7} />
-        <PinRow x={0.7} />
+        <mesh position={[0, 0.095, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.91, 0.025, 8, 64]} />
+          <meshBasicMaterial color="#1affcd" transparent opacity={0.5} toneMapped={false} />
+        </mesh>
+        <Processor activity={activity} />
       </group>
 
-      <ComponentField />
-      {[
-        [-3.35, -2], [3.35, -2], [-3.35, 2], [3.35, 2],
-      ].map(([x, z], i) => (
-        <group key={i} position={[x, 0.15, z]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.13, 0.035, 10, 24]} />
-            <meshStandardMaterial color="#cf9841" metalness={1} roughness={0.25} />
-          </mesh>
-        </group>
+      <Components />
+      {[[-3.35, -2], [3.35, -2], [-3.35, 2], [3.35, 2]].map(([x, z]) => (
+        <mesh key={`${x}-${z}`} position={[x, 0.16, z]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.13, 0.035, 10, 24]} />
+          <meshStandardMaterial color="#cf9841" metalness={1} roughness={0.25} />
+        </mesh>
       ))}
-      <ImportedPCB />
     </group>
   );
 }
@@ -190,10 +314,10 @@ function Board() {
 function SceneLights() {
   return (
     <>
-      <ambientLight intensity={0.45} />
-      <directionalLight position={[4, 7, 5]} intensity={3.4} color="#f5fffb" />
-      <pointLight position={[-4, 2, 2]} intensity={16} distance={10} color="#15e7c4" />
-      <pointLight position={[4, 0, 4]} intensity={12} distance={9} color="#ffed00" />
+      <ambientLight intensity={0.46} />
+      <directionalLight position={[4, 7, 5]} intensity={3.4} color="#f5fffb" castShadow />
+      <pointLight position={[-4, 2, 2]} intensity={15} distance={10} color="#15e7c4" />
+      <pointLight position={[4, 0, 4]} intensity={11} distance={9} color="#ffed00" />
       <Environment preset="city" />
     </>
   );
@@ -205,13 +329,14 @@ export default function PCBExperience() {
       camera={{ position: [0, 3.8, 8.8], fov: 39 }}
       dpr={[1, 1.6]}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      shadows
     >
       <fog attach="fog" args={["#070908", 9, 16]} />
       <SceneLights />
       <Suspense fallback={null}>
         <Board />
       </Suspense>
-      <Sparkles count={70} scale={[11, 7, 6]} size={1.2} speed={0.18} color="#8fffea" opacity={0.45} />
+      <Sparkles count={56} scale={[11, 7, 6]} size={1.1} speed={0.2} color="#8fffea" opacity={0.4} />
       <OrbitControls
         makeDefault
         enablePan={false}
@@ -219,10 +344,10 @@ export default function PCBExperience() {
         minPolarAngle={Math.PI / 2.9}
         maxPolarAngle={Math.PI / 1.85}
         autoRotate
-        autoRotateSpeed={0.28}
+        autoRotateSpeed={0.24}
       />
     </Canvas>
   );
 }
 
-useGLTF.preload("/assets/pcb-cc0.glb");
+useGLTF.preload("/assets/cpu-ipoly3d-cc0.glb");
