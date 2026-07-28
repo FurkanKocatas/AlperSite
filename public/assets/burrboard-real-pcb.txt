@@ -1,0 +1,6 @@
+Model: burrboard assembled PCB GLB
+Creator/project: drogue-iot/burrboard
+Source: https://boardrepo.com/drogue-iot/burrboard
+Source repository: https://github.com/drogue-iot/burrboard
+License shown by source: Apache-2.0
+Generated from the project's real KiCad PCB data and used for the local Semikon preview.
