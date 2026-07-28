@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useScroll, useSpring } from "framer-motion";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -85,7 +85,6 @@ export default function SemikonExperience() {
   const [loaded, setLoaded] = useState(false);
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30 });
-  const assemblyProgress = useTransform(scrollYProgress, [0.08, 0.56], [0, 1], { clamp: true });
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoaded(true), 950);
@@ -138,17 +137,11 @@ export default function SemikonExperience() {
         ))}
       </div>
 
-      <div className="journey-canvas" aria-hidden="true">
-        <PCBExperience scrollProgress={scrollYProgress} />
-      </div>
-      <div className="journey-status" aria-hidden="true">
-        <span>BOARD ASSEMBLY</span>
-        <div><motion.i style={{ scaleX: assemblyProgress }} /></div>
-        <strong>SCROLL-LINKED</strong>
-      </div>
-
       <section className="hero" id="top">
         <div className="hero-grid" aria-hidden="true" />
+        <div className="scene-wrap">
+          <PCBExperience />
+        </div>
         <div className="hero-vignette" aria-hidden="true" />
         <div className="hero-copy">
           <motion.div
@@ -180,13 +173,10 @@ export default function SemikonExperience() {
         </div>
 
         <div className="signal-card signal-card--top">
-          <span>PROCESSOR</span><strong>SEM—X1 ONLINE</strong><i />
+          <span>SİNYAL</span><strong>STABİL</strong><i />
         </div>
         <div className="signal-card signal-card--bottom">
-          <span>CURRENT FLOW</span><strong>CORE → EDGE</strong><i />
-        </div>
-        <div className="interaction-hint">
-          <span>MOVE</span><i>/</i><span>TAP TO ENERGIZE</span>
+          <span>GERBER</span><strong>ÜRETİME HAZIR</strong>
         </div>
         <a className="scroll-cue" href="#about">
           <span>KEŞFET</span>
@@ -249,23 +239,9 @@ export default function SemikonExperience() {
       <section className="process" id="process">
         <div className="process-glow" aria-hidden="true" />
         <div className="section-index">/ 03 — FİKİRDEN ÜRÜNE</div>
-        <div className="process-showcase">
-          <div className="process-intro">
-            <h2>Bir elektrik<br /><span>ürüne dönüşürken.</span></h2>
-            <p>Her başarılı ürün doğru mühendislik süreciyle başlar. Sinyali adım adım takip edin.</p>
-          </div>
-          <div className="process-dock" aria-hidden="true">
-            <span className="dock-corner dock-corner--a" />
-            <span className="dock-corner dock-corner--b" />
-            <span className="dock-corner dock-corner--c" />
-            <span className="dock-corner dock-corner--d" />
-            <div className="dock-target"><i /><i /></div>
-            <div className="dock-status">
-              <span>ASSEMBLY</span><strong>100%</strong>
-              <span>DFM</span><strong>VERIFIED</strong>
-              <span>ROUTING</span><strong>COMPLETE</strong>
-            </div>
-          </div>
+        <div className="process-intro">
+          <h2>Bir elektrik<br /><span>ürüne dönüşürken.</span></h2>
+          <p>Her başarılı ürün doğru mühendislik süreciyle başlar. Sinyali adım adım takip edin.</p>
         </div>
         <div className="stage-line">
           {stages.map(([no, title, copy], index) => (
