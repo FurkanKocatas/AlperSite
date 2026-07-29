@@ -80,6 +80,75 @@ const faqs = [
   ],
 ];
 
+const pageCircuitPaths = [
+  "M 42 0 V 540 H 168 V 1060 H 82 V 1730 H 220 V 2440 H 66 V 3180 H 182 V 3910 H 92 V 4680 H 236 V 5350 H 72 V 6120 H 166 V 6900 H 48 V 7600",
+  "M 958 0 V 790 H 826 V 1370 H 932 V 2060 H 784 V 2790 H 946 V 3470 H 822 V 4300 H 930 V 5010 H 768 V 5720 H 914 V 6480 H 806 V 7140 H 952 V 7600",
+  "M 506 720 V 1260 H 656 V 1880 H 516 V 2570 H 682 V 3280 H 534 V 4020 H 706 V 4750 H 542 V 5480 H 666 V 6200 H 520 V 6940",
+];
+
+function PageCircuit() {
+  const nodes = [
+    [168, 540], [82, 1060], [220, 1730], [66, 2440], [182, 3180],
+    [826, 790], [932, 1370], [784, 2060], [946, 2790], [822, 3470],
+    [656, 1260], [516, 1880], [682, 2570], [534, 4020], [666, 5480],
+  ];
+
+  return (
+    <div className="page-circuit" aria-hidden="true">
+      <svg viewBox="0 0 1000 7600" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="page-current-cyan" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#ebfffb" />
+            <stop offset=".42" stopColor="#23ffd5" />
+            <stop offset="1" stopColor="#00a98b" />
+          </linearGradient>
+          <linearGradient id="page-current-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff9c7" />
+            <stop offset=".45" stopColor="#ffed00" />
+            <stop offset="1" stopColor="#e58b21" />
+          </linearGradient>
+          <filter id="page-current-glow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="7" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {pageCircuitPaths.map((path, index) => (
+          <g key={path}>
+            <path className="page-circuit-channel" d={path} pathLength="100" />
+            <path className="page-circuit-copper" d={path} pathLength="100" />
+            <path
+              className={`page-circuit-current ${index === 1 ? "page-circuit-current--gold" : ""}`}
+              d={path}
+              pathLength="100"
+            />
+            <path
+              className={`page-circuit-hot ${index === 1 ? "page-circuit-hot--gold" : ""}`}
+              d={path}
+              pathLength="100"
+            />
+          </g>
+        ))}
+
+        {nodes.map(([cx, cy], index) => (
+          <g className="page-circuit-node" key={`${cx}-${cy}`}>
+            <circle className="page-circuit-node-bed" cx={cx} cy={cy} r="13" />
+            <circle
+              className={index % 4 === 0 ? "page-circuit-node-core page-circuit-node-core--gold" : "page-circuit-node-core"}
+              cx={cx}
+              cy={cy}
+              r="5"
+            />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 export default function SemikonExperience() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -92,8 +161,9 @@ export default function SemikonExperience() {
   }, []);
 
   return (
-    <main>
+    <main className="site-shell">
       <motion.div className="progress-line" style={{ scaleX }} />
+      <PageCircuit />
 
       <div className={`boot-screen ${loaded ? "boot-screen--done" : ""}`} aria-hidden="true">
         <div className="boot-mark">
