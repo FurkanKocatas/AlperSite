@@ -114,7 +114,7 @@ function CopperCurrent({
   const core = useRef<THREE.ShaderMaterial>(null);
   const aura = useRef<THREE.ShaderMaterial>(null);
   const color = useMemo(
-    () => new THREE.Color(index % 5 === 0 ? "#ffd235" : "#ff6b2c"),
+    () => new THREE.Color(index % 5 === 0 ? "#ffd235" : "#ffed00"),
     [index]
   );
   const curve = useMemo(
@@ -188,8 +188,8 @@ function CopperCurrent({
           <mesh position-y={0.012}>
             <cylinderGeometry args={[0.024, 0.024, 0.008, 20]} />
             <meshStandardMaterial
-              color={index % 5 === 0 ? "#ffe985" : "#ffc0a1"}
-              emissive={index % 5 === 0 ? "#ffd52c" : "#ff5a1f"}
+              color={index % 5 === 0 ? "#ffe985" : "#fff59a"}
+              emissive={index % 5 === 0 ? "#ffd52c" : "#ffdc00"}
               emissiveIntensity={2.5}
               toneMapped={false}
             />
@@ -381,8 +381,8 @@ function Processor({ power }: { power: MutableRefObject<number> }) {
       <RoundedBox position={[0, 0.205, 0]} args={[0.54, 0.035, 0.42]} radius={0.024} smoothness={3}>
         <meshStandardMaterial
           ref={die}
-          color="#392116"
-          emissive="#ff5b24"
+          color="#332f08"
+          emissive="#ffdf00"
           emissiveIntensity={1}
           metalness={0.72}
           roughness={0.12}
@@ -404,7 +404,7 @@ function Processor({ power }: { power: MutableRefObject<number> }) {
           </group>
         );
       })}
-      <pointLight ref={glow} position={[0, 0.7, 0]} color="#ff6b2c" intensity={2} distance={3.2} decay={2} />
+      <pointLight ref={glow} position={[0, 0.7, 0]} color="#ffed00" intensity={2} distance={3.2} decay={2} />
     </group>
   );
 }
@@ -457,7 +457,7 @@ function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
     return targets.map((target, index) => {
       const geometry = new THREE.BufferGeometry();
       const material = new THREE.LineBasicMaterial({
-        color: new THREE.Color(index === 0 ? "#fff0a1" : index === 3 ? "#ff8a52" : "#ffe1c7").multiplyScalar(8),
+        color: new THREE.Color(index === 0 ? "#fff0a1" : index === 3 ? "#ffe44d" : "#fff4b8").multiplyScalar(8),
         transparent: true,
         opacity: 0,
         blending: THREE.AdditiveBlending,
@@ -615,7 +615,7 @@ function Lighting() {
         angle={0.48}
         penumbra={0.8}
         distance={14}
-        color="#ff7b3d"
+        color="#ffdf33"
       />
       <pointLight position={[4, 1.2, -2]} intensity={18} distance={8} color="#ffc94d" decay={2} />
       <Environment preset="warehouse" environmentIntensity={0.8} />
@@ -649,7 +649,7 @@ export default function PCBExperience({ active = true }: { active?: boolean }) {
           blur={2.2}
           far={4}
           frames={1}
-          color="#140600"
+          color="#101000"
         />
       </Suspense>
       <OrbitControls
