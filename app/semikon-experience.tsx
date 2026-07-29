@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useScroll, useSpring, useTransform } from "framer-motion";
+import {
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "framer-motion";
+import Lenis from "lenis";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -121,6 +128,33 @@ function PingPongLoopVideo() {
   );
 }
 
+function SmoothScroll() {
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const lenis = new Lenis({
+      lerp: 0.13,
+      smoothWheel: true,
+      wheelMultiplier: 0.82,
+      syncTouch: false,
+    });
+    let animationFrame = 0;
+
+    const update = (time: number) => {
+      lenis.raf(time);
+      animationFrame = window.requestAnimationFrame(update);
+    };
+
+    animationFrame = window.requestAnimationFrame(update);
+    return () => {
+      window.cancelAnimationFrame(animationFrame);
+      lenis.destroy();
+    };
+  }, []);
+
+  return null;
+}
+
 function EngineeringGallery() {
   const galleryRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
@@ -192,6 +226,8 @@ function EngineeringGallery() {
 export default function SemikonExperience() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [boardActive, setBoardActive] = useState(false);
+  const boardActiveRef = useRef(false);
   const revealRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll();
   const { scrollYProgress: revealProgress } = useScroll({
@@ -203,6 +239,14 @@ export default function SemikonExperience() {
   const filmScale = useTransform(revealProgress, [0, 0.08, 0.72], [1, 1, 0.965]);
   const filmOpacity = useTransform(revealProgress, [0, 0.58, 0.74], [1, 1, 0]);
 
+  useMotionValueEvent(revealProgress, "change", (progress) => {
+    const shouldRenderBoard = progress > 0.42 && progress < 0.995;
+    if (boardActiveRef.current !== shouldRenderBoard) {
+      boardActiveRef.current = shouldRenderBoard;
+      setBoardActive(shouldRenderBoard);
+    }
+  });
+
   useEffect(() => {
     const timer = window.setTimeout(() => setLoaded(true), 950);
     return () => window.clearTimeout(timer);
@@ -210,6 +254,7 @@ export default function SemikonExperience() {
 
   return (
     <main>
+      <SmoothScroll />
       <motion.div className="progress-line" style={{ scaleX }} />
 
       <div className={`boot-screen ${loaded ? "boot-screen--done" : ""}`} aria-hidden="true">
@@ -258,7 +303,7 @@ export default function SemikonExperience() {
         <section className="hero" id="top">
           <div className="hero-grid" aria-hidden="true" />
           <div className="scene-wrap">
-            <PCBExperience />
+            <PCBExperience active={boardActive} />
             <div className="pcb-interaction-hint" aria-hidden="true">
               <i />
               <span>ENERJİ AKIŞI</span>

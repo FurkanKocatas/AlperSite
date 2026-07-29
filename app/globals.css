@@ -11,6 +11,10 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: var(--ink); }
+html.lenis,
+html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
 body {
   margin: 0;
   background: var(--ink);
@@ -150,6 +154,8 @@ button { font: inherit; }
   background: #020403;
   transform-origin: center top;
   will-change: transform, opacity;
+  backface-visibility: hidden;
+  contain: paint;
 }
 .intro-film-media {
   position: absolute;
@@ -164,6 +170,9 @@ button { font: inherit; }
   object-fit: cover;
   object-position: center;
   filter: saturate(.96) contrast(1.04);
+  transform: scale(1.07);
+  transform-origin: center;
+  backface-visibility: hidden;
 }
 .intro-film-video {
   opacity: 0;

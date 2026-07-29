@@ -606,7 +606,7 @@ function Lighting() {
         intensity={4.8}
         color="#fff8e9"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.00015}
       />
       <spotLight
@@ -623,13 +623,14 @@ function Lighting() {
   );
 }
 
-export default function PCBExperience() {
+export default function PCBExperience({ active = true }: { active?: boolean }) {
   return (
     <Canvas
       camera={{ position: [0.1, 4.7, 8.8], fov: 36 }}
-      dpr={[1, 1.8]}
+      dpr={[1, 1.35]}
+      frameloop={active ? "always" : "never"}
       gl={{
-        antialias: true,
+        antialias: false,
         alpha: true,
         powerPreference: "high-performance",
         toneMapping: THREE.ACESFilmicToneMapping,
@@ -647,6 +648,7 @@ export default function PCBExperience() {
           scale={10}
           blur={2.2}
           far={4}
+          frames={1}
           color="#00130e"
         />
       </Suspense>
