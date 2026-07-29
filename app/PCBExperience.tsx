@@ -114,7 +114,7 @@ function CopperCurrent({
   const core = useRef<THREE.ShaderMaterial>(null);
   const aura = useRef<THREE.ShaderMaterial>(null);
   const color = useMemo(
-    () => new THREE.Color(index % 5 === 0 ? "#ffd235" : "#ffed00"),
+    () => new THREE.Color("#fff422"),
     [index]
   );
   const curve = useMemo(
@@ -188,8 +188,8 @@ function CopperCurrent({
           <mesh position-y={0.012}>
             <cylinderGeometry args={[0.024, 0.024, 0.008, 20]} />
             <meshStandardMaterial
-              color={index % 5 === 0 ? "#ffe985" : "#fff59a"}
-              emissive={index % 5 === 0 ? "#ffd52c" : "#ffdc00"}
+              color="#fff422"
+              emissive="#fff422"
               emissiveIntensity={2.5}
               toneMapped={false}
             />
@@ -382,7 +382,7 @@ function Processor({ power }: { power: MutableRefObject<number> }) {
         <meshStandardMaterial
           ref={die}
           color="#332f08"
-          emissive="#ffdf00"
+          emissive="#fff422"
           emissiveIntensity={1}
           metalness={0.72}
           roughness={0.12}
@@ -404,7 +404,7 @@ function Processor({ power }: { power: MutableRefObject<number> }) {
           </group>
         );
       })}
-      <pointLight ref={glow} position={[0, 0.7, 0]} color="#ffed00" intensity={2} distance={3.2} decay={2} />
+      <pointLight ref={glow} position={[0, 0.7, 0]} color="#fff422" intensity={2} distance={3.2} decay={2} />
     </group>
   );
 }
@@ -457,7 +457,7 @@ function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
     return targets.map((target, index) => {
       const geometry = new THREE.BufferGeometry();
       const material = new THREE.LineBasicMaterial({
-        color: new THREE.Color(index === 0 ? "#fff0a1" : index === 3 ? "#ffe44d" : "#fff4b8").multiplyScalar(8),
+        color: new THREE.Color("#fff422").multiplyScalar(8),
         transparent: true,
         opacity: 0,
         blending: THREE.AdditiveBlending,
@@ -615,9 +615,9 @@ function Lighting() {
         angle={0.48}
         penumbra={0.8}
         distance={14}
-        color="#ffdf33"
+        color="#fff422"
       />
-      <pointLight position={[4, 1.2, -2]} intensity={18} distance={8} color="#ffc94d" decay={2} />
+      <pointLight position={[4, 1.2, -2]} intensity={18} distance={8} color="#fff422" decay={2} />
       <Environment preset="warehouse" environmentIntensity={0.8} />
     </>
   );
