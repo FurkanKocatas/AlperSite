@@ -249,6 +249,28 @@ export default function SemikonExperience() {
         </div>
       </section>
 
+      <section className="brand-film" aria-label="Semikon elektronik kart tanıtım filmi">
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/assets/semikon-video-poster.jpg"
+        >
+          <source src="/assets/SemikonVideo.mp4" type="video/mp4" />
+        </video>
+        <div className="brand-film-shade" aria-hidden="true" />
+        <div className="brand-film-meta">
+          <span>SEMİKON / BRAND FILM 01</span>
+          <span>00:10 / PCB SYSTEM</span>
+        </div>
+        <div className="brand-film-caption">
+          <small>FİKİR · AKIM · ÜRÜN</small>
+          <strong>Mühendislik<br />enerji kazandığında.</strong>
+        </div>
+      </section>
+
       <section className="services circuit-section circuit-section--light" id="services">
         <SectionCircuit alternate />
         <div className="services-kicker">
