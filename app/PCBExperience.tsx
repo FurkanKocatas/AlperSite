@@ -114,7 +114,7 @@ function CopperCurrent({
   const core = useRef<THREE.ShaderMaterial>(null);
   const aura = useRef<THREE.ShaderMaterial>(null);
   const color = useMemo(
-    () => new THREE.Color(index % 5 === 0 ? "#ffd235" : "#50ffe0"),
+    () => new THREE.Color(index % 5 === 0 ? "#ffd235" : "#ff6b2c"),
     [index]
   );
   const curve = useMemo(
@@ -188,8 +188,8 @@ function CopperCurrent({
           <mesh position-y={0.012}>
             <cylinderGeometry args={[0.024, 0.024, 0.008, 20]} />
             <meshStandardMaterial
-              color={index % 5 === 0 ? "#ffe985" : "#aaffef"}
-              emissive={index % 5 === 0 ? "#ffd52c" : "#34ffdb"}
+              color={index % 5 === 0 ? "#ffe985" : "#ffc0a1"}
+              emissive={index % 5 === 0 ? "#ffd52c" : "#ff5a1f"}
               emissiveIntensity={2.5}
               toneMapped={false}
             />
@@ -296,7 +296,7 @@ function Capacitors() {
           <mesh castShadow>
             <cylinderGeometry args={[radius, radius, 0.28, 24]} />
             <meshPhysicalMaterial
-              color={index % 4 === 0 ? "#182f35" : "#151917"}
+              color={index % 4 === 0 ? "#2b2420" : "#171717"}
               metalness={0.58}
               roughness={0.3}
               clearcoat={0.65}
@@ -367,7 +367,7 @@ function Processor({ power }: { power: MutableRefObject<number> }) {
   return (
     <group position={[0, 0.28, 0]}>
       <RoundedBox args={[1.5, 0.16, 1.5]} radius={0.09} smoothness={5} castShadow>
-        <meshPhysicalMaterial color="#07100d" metalness={0.46} roughness={0.22} clearcoat={0.9} />
+        <meshPhysicalMaterial color="#11100e" metalness={0.46} roughness={0.22} clearcoat={0.9} />
       </RoundedBox>
       <RoundedBox position-y={0.13} args={[1.14, 0.12, 1.14]} radius={0.075} smoothness={5} castShadow>
         <meshPhysicalMaterial
@@ -381,8 +381,8 @@ function Processor({ power }: { power: MutableRefObject<number> }) {
       <RoundedBox position={[0, 0.205, 0]} args={[0.54, 0.035, 0.42]} radius={0.024} smoothness={3}>
         <meshStandardMaterial
           ref={die}
-          color="#163a34"
-          emissive="#35ffd9"
+          color="#392116"
+          emissive="#ff5b24"
           emissiveIntensity={1}
           metalness={0.72}
           roughness={0.12}
@@ -404,7 +404,7 @@ function Processor({ power }: { power: MutableRefObject<number> }) {
           </group>
         );
       })}
-      <pointLight ref={glow} position={[0, 0.7, 0]} color="#3affdf" intensity={2} distance={3.2} decay={2} />
+      <pointLight ref={glow} position={[0, 0.7, 0]} color="#ff6b2c" intensity={2} distance={3.2} decay={2} />
     </group>
   );
 }
@@ -423,7 +423,7 @@ function EdgeHardware() {
         {[-0.35, 0.35].map((z) => (
           <group key={z} position={[0, 0, z]}>
             <RoundedBox args={[0.82, 0.16, 0.16]} radius={0.035} smoothness={3} castShadow>
-              <meshStandardMaterial color="#171b19" metalness={0.22} roughness={0.42} />
+              <meshStandardMaterial color="#181818" metalness={0.22} roughness={0.42} />
             </RoundedBox>
             {Array.from({ length: 11 }, (_, pin) => (
               <mesh key={pin} position={[-0.34 + pin * 0.068, 0.092, 0]}>
@@ -437,7 +437,7 @@ function EdgeHardware() {
       <group position={[0, 0.22, -1.7]}>
         {[-1.25, -0.72, 0.72, 1.25].map((x) => (
           <RoundedBox key={x} position={[x, 0, 0]} args={[0.42, 0.13, 0.24]} radius={0.03} smoothness={3} castShadow>
-            <meshPhysicalMaterial color="#202723" metalness={0.6} roughness={0.3} clearcoat={0.3} />
+            <meshPhysicalMaterial color="#25211e" metalness={0.6} roughness={0.3} clearcoat={0.3} />
           </RoundedBox>
         ))}
       </group>
@@ -457,7 +457,7 @@ function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
     return targets.map((target, index) => {
       const geometry = new THREE.BufferGeometry();
       const material = new THREE.LineBasicMaterial({
-        color: new THREE.Color(index === 0 ? "#fff0a1" : index === 3 ? "#7dfff0" : "#d9fff8").multiplyScalar(8),
+        color: new THREE.Color(index === 0 ? "#fff0a1" : index === 3 ? "#ff8a52" : "#ffe1c7").multiplyScalar(8),
         transparent: true,
         opacity: 0,
         blending: THREE.AdditiveBlending,
@@ -512,7 +512,7 @@ function RealisticBoard({ power }: { power: MutableRefObject<number> }) {
       </RoundedBox>
       <RoundedBox args={[6, 0.19, 4.2]} radius={0.16} smoothness={6} position-y={0.015} receiveShadow castShadow>
         <meshPhysicalMaterial
-          color="#053f31"
+          color="#171513"
           metalness={0.24}
           roughness={0.3}
           clearcoat={0.72}
@@ -615,7 +615,7 @@ function Lighting() {
         angle={0.48}
         penumbra={0.8}
         distance={14}
-        color="#8effe6"
+        color="#ff7b3d"
       />
       <pointLight position={[4, 1.2, -2]} intensity={18} distance={8} color="#ffc94d" decay={2} />
       <Environment preset="warehouse" environmentIntensity={0.8} />
@@ -649,7 +649,7 @@ export default function PCBExperience({ active = true }: { active?: boolean }) {
           blur={2.2}
           far={4}
           frames={1}
-          color="#00130e"
+          color="#140600"
         />
       </Suspense>
       <OrbitControls
