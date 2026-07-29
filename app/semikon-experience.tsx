@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { motion, useScroll, useSpring } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import {
   ArrowDownRight,
   ArrowRight,
@@ -106,8 +106,16 @@ function SectionCircuit({ alternate = false }: { alternate?: boolean }) {
 export default function SemikonExperience() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const revealRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll();
+  const { scrollYProgress: revealProgress } = useScroll({
+    target: revealRef,
+    offset: ["start start", "end end"],
+  });
   const scaleX = useSpring(scrollYProgress, { stiffness: 100, damping: 30 });
+  const filmY = useTransform(revealProgress, [0, 0.08, 0.72], ["0%", "0%", "-105%"]);
+  const filmScale = useTransform(revealProgress, [0, 0.08, 0.72], [1, 1, 0.965]);
+  const filmOpacity = useTransform(revealProgress, [0, 0.58, 0.74], [1, 1, 0]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setLoaded(true), 950);
@@ -160,47 +168,75 @@ export default function SemikonExperience() {
         ))}
       </div>
 
-      <section className="hero" id="top">
-        <div className="hero-grid" aria-hidden="true" />
-        <div className="scene-wrap">
-          <PCBExperience />
-          <div className="pcb-interaction-hint" aria-hidden="true">
-            <i />
-            <span>ENERJİ AKIŞI</span>
-            <strong>KARTA DOKUN</strong>
+      <section className="hero-reveal" ref={revealRef}>
+        <section className="hero" id="top">
+          <div className="hero-grid" aria-hidden="true" />
+          <div className="scene-wrap">
+            <PCBExperience />
+            <div className="pcb-interaction-hint" aria-hidden="true">
+              <i />
+              <span>ENERJİ AKIŞI</span>
+              <strong>KARTA DOKUN</strong>
+            </div>
           </div>
-        </div>
-        <div className="hero-vignette" aria-hidden="true" />
-        <div className="hero-copy">
-          <h1 aria-label="Fikrinizi akıma dönüştürüyoruz">
-            <motion.span initial={{ y: "110%" }} animate={loaded ? { y: 0 } : {}}>FİKRİNİZİ</motion.span>
-            <motion.span initial={{ y: "110%" }} animate={loaded ? { y: 0 } : {}} transition={{ delay: 0.08 }}>AKIMA</motion.span>
-            <motion.span className="outline-word" initial={{ y: "110%" }} animate={loaded ? { y: 0 } : {}} transition={{ delay: 0.16 }}>DÖNÜŞTÜRÜYORUZ.</motion.span>
-          </h1>
-          <motion.div
-            className="hero-bottom"
-            initial={{ opacity: 0, y: 18 }}
-            animate={loaded ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.4 }}
-          >
-            <p>Elektronik projelerinize fikirden seri üretime kadar güvenilir, hızlı ve sahada çalışan çözümler.</p>
-            <a className="magnetic-button" href="#contact">
-              <span>PROJENİZİ KONUŞALIM</span>
-              <ArrowRight size={19} />
-            </a>
-          </motion.div>
-        </div>
+          <div className="hero-vignette" aria-hidden="true" />
+          <div className="hero-copy">
+            <h1 aria-label="Fikrinizi akıma dönüştürüyoruz">
+              <motion.span initial={{ y: "110%" }} animate={loaded ? { y: 0 } : {}}>FİKRİNİZİ</motion.span>
+              <motion.span initial={{ y: "110%" }} animate={loaded ? { y: 0 } : {}} transition={{ delay: 0.08 }}>AKIMA</motion.span>
+              <motion.span className="outline-word" initial={{ y: "110%" }} animate={loaded ? { y: 0 } : {}} transition={{ delay: 0.16 }}>DÖNÜŞTÜRÜYORUZ.</motion.span>
+            </h1>
+            <motion.div
+              className="hero-bottom"
+              initial={{ opacity: 0, y: 18 }}
+              animate={loaded ? { opacity: 1, y: 0 } : {}}
+              transition={{ delay: 0.4 }}
+            >
+              <p>Elektronik projelerinize fikirden seri üretime kadar güvenilir, hızlı ve sahada çalışan çözümler.</p>
+              <a className="magnetic-button" href="#contact">
+                <span>PROJENİZİ KONUŞALIM</span>
+                <ArrowRight size={19} />
+              </a>
+            </motion.div>
+          </div>
 
-        <div className="signal-card signal-card--top">
-          <span>SİNYAL</span><strong>STABİL</strong><i />
-        </div>
-        <div className="signal-card signal-card--bottom">
-          <span>GERBER</span><strong>ÜRETİME HAZIR</strong>
-        </div>
-        <a className="scroll-cue" href="#about">
-          <span>KEŞFET</span>
-          <div><i /></div>
-        </a>
+          <div className="signal-card signal-card--top">
+            <span>SİNYAL</span><strong>STABİL</strong><i />
+          </div>
+          <div className="signal-card signal-card--bottom">
+            <span>GERBER</span><strong>ÜRETİME HAZIR</strong>
+          </div>
+          <a className="scroll-cue" href="#about">
+            <span>KEŞFET</span>
+            <div><i /></div>
+          </a>
+        </section>
+
+        <motion.div
+          className="intro-film"
+          style={{ y: filmY, scale: filmScale, opacity: filmOpacity }}
+          aria-label="Semikon elektronik kart tanıtım filmi"
+        >
+          <video
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            poster="/assets/semikon-video-poster.jpg"
+          >
+            <source src="/assets/SemikonVideo.mp4" type="video/mp4" />
+          </video>
+          <div className="intro-film-shade" aria-hidden="true" />
+          <div className="intro-film-meta">
+            <span>SEMİKON / SYSTEM BOOT</span>
+            <span>PCB ENGINEERING / 2026</span>
+          </div>
+          <div className="intro-film-enter" aria-hidden="true">
+            <span>SCROLL TO ENTER</span>
+            <i />
+          </div>
+        </motion.div>
       </section>
 
       <section className="manifesto circuit-section circuit-section--light" id="about">
@@ -246,28 +282,6 @@ export default function SemikonExperience() {
             <span>HASSASİYET</span><i>✦</i><span>HIZ</span><i>✦</i><span>GÜVENİLİRLİK</span><i>✦</i>
             <span>HASSASİYET</span><i>✦</i><span>HIZ</span><i>✦</i><span>GÜVENİLİRLİK</span><i>✦</i>
           </div>
-        </div>
-      </section>
-
-      <section className="brand-film" aria-label="Semikon elektronik kart tanıtım filmi">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          poster="/assets/semikon-video-poster.jpg"
-        >
-          <source src="/assets/SemikonVideo.mp4" type="video/mp4" />
-        </video>
-        <div className="brand-film-shade" aria-hidden="true" />
-        <div className="brand-film-meta">
-          <span>SEMİKON / BRAND FILM 01</span>
-          <span>00:10 / PCB SYSTEM</span>
-        </div>
-        <div className="brand-film-caption">
-          <small>FİKİR · AKIM · ÜRÜN</small>
-          <strong>Mühendislik<br />enerji kazandığında.</strong>
         </div>
       </section>
 
