@@ -362,7 +362,6 @@ export default function SemikonExperience() {
       </section>
 
       <section className="manifesto circuit-section circuit-section--light" id="about">
-        <SectionCircuit />
         <div className="section-index">BİZ KİMİZ</div>
         <div className="manifesto-signal" aria-hidden="true">
           <span />
@@ -380,6 +379,16 @@ export default function SemikonExperience() {
             <span>Biz sadece</span>
             <strong>devre çizmiyoruz.</strong>
           </motion.div>
+          <motion.figure
+            className="manifesto-cover-art"
+            initial={{ opacity: 0, clipPath: "inset(0 0 100% 0)" }}
+            whileInView={{ opacity: 1, clipPath: "inset(0 0 0% 0)" }}
+            viewport={{ once: true, amount: 0.25 }}
+            transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <img src="/assets/pcb-black-macro.jpg" alt="İşlemci merkezli elektronik kart detay görünümü" />
+            <figcaption><span>FIELD NOTES</span><strong>ENGINEERING / KONYA</strong></figcaption>
+          </motion.figure>
           <motion.div
             className="manifesto-copy"
             initial={{ opacity: 0, y: 24 }}
@@ -432,6 +441,7 @@ export default function SemikonExperience() {
                   <span>HİZMET DETAYI</span>
                   <ArrowDownRight />
                 </div>
+                <b className="service-card-letter" aria-hidden="true">{service.title.charAt(0)}</b>
               </article>
             );
           })}
