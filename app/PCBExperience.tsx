@@ -60,19 +60,19 @@ const currentShader = `
   }
 
   void main() {
-    float phase = fract(vUv.x - uTime * (0.34 + uPower * 0.035));
-    float primary = pulse(phase, 0.76, 0.055);
-    float tail = pulse(phase, 0.61, 0.14) * 0.35;
-    float secondary = pulse(fract(phase + 0.47), 0.76, 0.035) * 0.58;
-    float highFrequency = 0.83 + sin(vUv.x * 340.0 - uTime * 58.0) * 0.17;
+    float phase = fract(vUv.x - uTime * (0.4 + uPower * 0.045));
+    float primary = pulse(phase, 0.76, 0.072);
+    float tail = pulse(phase, 0.59, 0.17) * 0.42;
+    float secondary = pulse(fract(phase + 0.47), 0.76, 0.045) * 0.72;
+    float highFrequency = 0.8 + sin(vUv.x * 390.0 - uTime * 68.0) * 0.2;
     float energy = (primary + tail + secondary) * highFrequency * uPower;
-    float alive = 0.018 + energy;
+    float alive = 0.045 + energy;
     vec3 hot = mix(uColor, vec3(1.0, 0.995, 0.88), min(1.0, primary * 1.8));
 
     if (uAura > 0.5) {
-      gl_FragColor = vec4(hot * (1.6 + energy * 2.0), alive * 0.115);
+      gl_FragColor = vec4(hot * (2.5 + energy * 3.4), alive * 0.18);
     } else {
-      gl_FragColor = vec4(hot * (2.8 + energy * 5.5), min(1.0, alive * 1.35));
+      gl_FragColor = vec4(hot * (4.2 + energy * 8.5), min(1.0, alive * 1.65));
     }
   }
 `;
@@ -83,11 +83,11 @@ function PostProcessing() {
     const next = new EffectComposer(gl, { multisampling: 0 });
     next.addPass(new RenderPass(scene, camera));
     const bloom = new BloomEffect({
-      intensity: 1.65,
-      luminanceThreshold: 0.55,
-      luminanceSmoothing: 0.22,
+      intensity: 2.35,
+      luminanceThreshold: 0.38,
+      luminanceSmoothing: 0.18,
       mipmapBlur: true,
-      radius: 0.72,
+      radius: 0.8,
     });
     next.addPass(new EffectPass(camera, bloom));
     return next;
@@ -120,14 +120,18 @@ function CopperCurrent({
   const curve = useMemo(
     () =>
       new THREE.CatmullRomCurve3(
-        points.map(([x, z]) => new THREE.Vector3(x, 0.151, z)),
+        points.map(([x, z]) => new THREE.Vector3(x, 0.124, z)),
         false,
         "centripetal"
       ),
     [points]
   );
+  const channel = useMemo(
+    () => new THREE.TubeGeometry(curve, 100, 0.039, 8, false),
+    [curve]
+  );
   const copper = useMemo(
-    () => new THREE.TubeGeometry(curve, 100, 0.019, 6, false),
+    () => new THREE.TubeGeometry(curve, 100, 0.021, 7, false),
     [curve]
   );
   const coreGeometry = useMemo(
@@ -171,15 +175,40 @@ function CopperCurrent({
 
   return (
     <>
-      <mesh geometry={copper} position-y={-0.018} receiveShadow>
+      <mesh geometry={channel} position-y={-0.012} receiveShadow>
         <meshPhysicalMaterial
-          color="#ad6e2e"
-          metalness={1}
-          roughness={0.27}
-          clearcoat={0.35}
+          color="#011a15"
+          metalness={0.12}
+          roughness={0.57}
+          clearcoat={0.28}
         />
       </mesh>
-      <mesh geometry={auraGeometry} renderOrder={7}>
+      <mesh geometry={copper} receiveShadow>
+        <meshPhysicalMaterial
+          color="#c57a2f"
+          metalness={1}
+          roughness={0.2}
+          clearcoat={0.48}
+        />
+      </mesh>
+      {points.slice(1).map(([x, z], pointIndex) => (
+        <group key={`${x}-${z}-${pointIndex}`} position={[x, 0.126, z]}>
+          <mesh>
+            <cylinderGeometry args={[0.058, 0.058, 0.018, 24]} />
+            <meshPhysicalMaterial color="#c87a2e" metalness={1} roughness={0.2} clearcoat={0.4} />
+          </mesh>
+          <mesh position-y={0.011}>
+            <cylinderGeometry args={[0.024, 0.024, 0.008, 20]} />
+            <meshStandardMaterial
+              color={index % 5 === 0 ? "#ffe985" : "#aaffef"}
+              emissive={index % 5 === 0 ? "#ffd52c" : "#34ffdb"}
+              emissiveIntensity={2.5}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+      ))}
+      <mesh geometry={auraGeometry} position-y={0.014} renderOrder={7}>
         <shaderMaterial
           ref={aura}
           vertexShader={vertexShader}
@@ -191,7 +220,7 @@ function CopperCurrent({
           toneMapped={false}
         />
       </mesh>
-      <mesh geometry={coreGeometry} renderOrder={8}>
+      <mesh geometry={coreGeometry} position-y={0.014} renderOrder={8}>
         <shaderMaterial
           ref={core}
           vertexShader={vertexShader}
@@ -343,8 +372,8 @@ function Processor({ power }: { power: MutableRefObject<number> }) {
 
   useFrame(({ clock }) => {
     const flicker = 0.92 + Math.sin(clock.elapsedTime * 43) * 0.04;
-    if (die.current) die.current.emissiveIntensity = (0.25 + power.current * 1.15) * flicker;
-    if (glow.current) glow.current.intensity = Math.max(0, power.current - 0.5) * 2.8;
+    if (die.current) die.current.emissiveIntensity = (0.5 + power.current * 1.75) * flicker;
+    if (glow.current) glow.current.intensity = Math.max(0, power.current - 0.4) * 5.2;
   });
 
   return (
@@ -440,7 +469,7 @@ function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
     return targets.map((target, index) => {
       const geometry = new THREE.BufferGeometry();
       const material = new THREE.LineBasicMaterial({
-        color: new THREE.Color(index === 0 ? "#fff1a3" : "#b8fff2").multiplyScalar(4.5),
+        color: new THREE.Color(index === 0 ? "#fff0a1" : index === 3 ? "#7dfff0" : "#d9fff8").multiplyScalar(8),
         transparent: true,
         opacity: 0,
         blending: THREE.AdditiveBlending,
@@ -454,7 +483,7 @@ function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
 
   useFrame(({ clock }) => {
     const now = clock.elapsedTime;
-    const strength = THREE.MathUtils.smoothstep(power.current, 1.0, 2.7);
+    const strength = THREE.MathUtils.smoothstep(power.current, 1.35, 4.1);
     if (now - lastUpdate.current > 0.038) {
       lastUpdate.current = now;
       arcs.forEach(({ line, target, index }) => {
@@ -468,7 +497,7 @@ function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
           const t = segment / 17;
           const point = start.clone().lerp(target, t);
           if (segment > 0 && segment < 17) {
-            const envelope = Math.sin(t * Math.PI) * (0.035 + strength * 0.035);
+            const envelope = Math.sin(t * Math.PI) * (0.04 + strength * 0.065);
             point.x += Math.sin(now * 91 + segment * 17.7 + index) * envelope;
             point.y += Math.cos(now * 77 + segment * 11.3) * envelope;
             point.z += Math.sin(now * 83 + segment * 23.1) * envelope;
@@ -480,7 +509,7 @@ function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
     }
     arcs.forEach(({ line, index }) => {
       const strobe = Math.sin(now * 63 + index * 8.4) > -0.15 ? 1 : 0.18;
-      (line.material as THREE.LineBasicMaterial).opacity = strength * strobe;
+      (line.material as THREE.LineBasicMaterial).opacity = Math.min(1, strength * 1.45) * strobe;
     });
   });
 
@@ -531,14 +560,14 @@ function RealisticBoard({ power }: { power: MutableRefObject<number> }) {
 
 function BoardAssembly() {
   const group = useRef<THREE.Group>(null);
-  const power = useRef(0.76);
+  const power = useRef(1.02);
   const hover = useRef(false);
   const surge = useRef(0);
   const { pointer } = useThree();
 
   useFrame(({ clock }, delta) => {
-    surge.current = THREE.MathUtils.damp(surge.current, 0, 2.5, delta);
-    const targetPower = Math.max(hover.current ? 1.14 : 0.76, surge.current);
+    surge.current = THREE.MathUtils.damp(surge.current, 0, 2.15, delta);
+    const targetPower = Math.max(hover.current ? 1.52 : 1.02, surge.current);
     power.current = THREE.MathUtils.damp(power.current, targetPower, 4.2, delta);
     if (!group.current) return;
     group.current.rotation.x = THREE.MathUtils.damp(
@@ -563,7 +592,7 @@ function BoardAssembly() {
 
   const overdrive = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
-    surge.current = 3.1;
+    surge.current = 4.4;
   };
 
   return (
@@ -638,6 +667,8 @@ export default function PCBExperience() {
         enablePan={false}
         enableZoom={false}
         enableDamping
+        autoRotate
+        autoRotateSpeed={0.42}
         rotateSpeed={0.72}
         minPolarAngle={0.01}
         maxPolarAngle={Math.PI - 0.01}
