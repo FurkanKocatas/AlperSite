@@ -151,7 +151,13 @@ button { font: inherit; }
   transform-origin: center top;
   will-change: transform, opacity;
 }
+.intro-film-media {
+  position: absolute;
+  inset: 0;
+}
 .intro-film video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -159,6 +165,11 @@ button { font: inherit; }
   object-position: center;
   filter: saturate(.96) contrast(1.04);
 }
+.intro-film-video {
+  opacity: 0;
+  transition: opacity 1s ease-in-out;
+}
+.intro-film-video--visible { opacity: 1; }
 .intro-film-shade {
   position: absolute;
   inset: 0;
