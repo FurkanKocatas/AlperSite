@@ -637,10 +637,10 @@ export default function PCBExperience() {
         makeDefault
         enablePan={false}
         enableZoom={false}
-        minPolarAngle={Math.PI / 3.1}
-        maxPolarAngle={Math.PI / 1.85}
-        minAzimuthAngle={-0.55}
-        maxAzimuthAngle={0.55}
+        enableDamping
+        rotateSpeed={0.72}
+        minPolarAngle={0.01}
+        maxPolarAngle={Math.PI - 0.01}
         target={[1, 0, 0]}
         dampingFactor={0.07}
       />
