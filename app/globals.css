@@ -22,69 +22,61 @@ a { color: inherit; text-decoration: none; }
 button { font: inherit; }
 ::selection { background: var(--yellow); color: #000; }
 
-.site-shell { position: relative; }
-.page-circuit {
+.circuit-section {
+  --circuit-bed: rgba(0, 5, 4, .5);
+  --circuit-copper: rgba(179, 105, 43, .48);
+  --circuit-flow: #32e9c8;
+  isolation: isolate;
+}
+.circuit-section--light {
+  --circuit-bed: rgba(8, 14, 11, .18);
+  --circuit-copper: rgba(137, 75, 26, .42);
+  --circuit-flow: #008f78;
+}
+.circuit-section--yellow {
+  --circuit-bed: rgba(0, 0, 0, .2);
+  --circuit-copper: rgba(83, 48, 15, .42);
+  --circuit-flow: #006c5a;
+}
+.section-circuit {
   position: absolute;
   inset: 0;
-  z-index: 12;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  opacity: .82;
+  opacity: .34;
+  mask-image: linear-gradient(to bottom, rgba(0,0,0,.6), #000 14%, #000 86%, rgba(0,0,0,.6));
 }
-.page-circuit svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.page-circuit path {
+.section-circuit svg { display: block; width: 100%; height: 100%; }
+.section-circuit path {
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
-.page-circuit-channel {
-  stroke: rgba(0, 7, 5, .72);
-  stroke-width: 12;
+.section-circuit-bed {
+  stroke: var(--circuit-bed);
+  stroke-width: 7;
 }
-.page-circuit-copper {
-  stroke: rgba(185, 107, 39, .72);
-  stroke-width: 5;
-  filter: drop-shadow(0 1px 0 rgba(255, 198, 105, .22));
-}
-.page-circuit-current {
-  stroke: url("#page-current-cyan");
+.section-circuit-copper {
+  stroke: var(--circuit-copper);
   stroke-width: 2.4;
-  stroke-dasharray: 1.2 6.8;
-  animation: page-current-flow 3.4s linear infinite;
-  filter: url("#page-current-glow");
 }
-.page-circuit-current--gold { stroke: url("#page-current-gold"); animation-duration: 4.1s; }
-.page-circuit-hot {
-  stroke: #effffb;
-  stroke-width: .75;
-  stroke-dasharray: .34 7.66;
-  animation: page-current-flow 3.4s linear infinite, page-current-flicker .14s steps(2, end) infinite;
-  filter: url("#page-current-glow");
+.section-circuit-flow {
+  stroke: var(--circuit-flow);
+  stroke-width: 1.2;
+  stroke-dasharray: 1.1 12;
+  animation: section-current-flow 4.8s linear infinite;
+  filter: drop-shadow(0 0 3px var(--circuit-flow));
 }
-.page-circuit-hot--gold { stroke: #fffbd4; animation-duration: 4.1s, .11s; }
-.page-circuit-node circle { vector-effect: non-scaling-stroke; }
-.page-circuit-node-bed {
-  fill: #041a14;
-  stroke: rgba(199, 119, 42, .82);
-  stroke-width: 4;
+.section-circuit-core {
+  stroke: rgba(238, 255, 251, .9);
+  stroke-width: .45;
+  stroke-dasharray: .28 12.82;
+  animation: section-current-flow 4.8s linear infinite;
+  filter: drop-shadow(0 0 2px var(--circuit-flow));
 }
-.page-circuit-node-core {
-  fill: #dffff8;
-  stroke: #2affd6;
-  stroke-width: 3;
-  filter: url("#page-current-glow");
-  animation: page-node-pulse 1.15s ease-in-out infinite alternate;
-}
-.page-circuit-node-core--gold { fill: #fffbd1; stroke: #ffed00; animation-delay: -.5s; }
-@keyframes page-current-flow { to { stroke-dashoffset: -32; } }
-@keyframes page-current-flicker {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .52; }
-}
-@keyframes page-node-pulse {
-  to { opacity: .42; stroke-width: 7; }
-}
+@keyframes section-current-flow { to { stroke-dashoffset: -39.3; } }
 
 .progress-line {
   position: fixed;
