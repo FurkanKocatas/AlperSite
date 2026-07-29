@@ -13,6 +13,7 @@ import {
   EffectPass,
   RenderPass,
 } from "postprocessing";
+import { Brush, Evaluator, SUBTRACTION } from "three-bvh-csg";
 import {
   MutableRefObject,
   Suspense,
@@ -21,6 +22,7 @@ import {
   useRef,
 } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 type LanePoint = [number, number];
 
@@ -120,15 +122,11 @@ function CopperCurrent({
   const curve = useMemo(
     () =>
       new THREE.CatmullRomCurve3(
-        points.map(([x, z]) => new THREE.Vector3(x, 0.124, z)),
+        points.map(([x, z]) => new THREE.Vector3(x, 0.088, z)),
         false,
         "centripetal"
       ),
     [points]
-  );
-  const channel = useMemo(
-    () => new THREE.TubeGeometry(curve, 100, 0.039, 8, false),
-    [curve]
   );
   const copper = useMemo(
     () => new THREE.TubeGeometry(curve, 100, 0.021, 7, false),
@@ -175,14 +173,6 @@ function CopperCurrent({
 
   return (
     <>
-      <mesh geometry={channel} position-y={-0.012} receiveShadow>
-        <meshPhysicalMaterial
-          color="#011a15"
-          metalness={0.12}
-          roughness={0.57}
-          clearcoat={0.28}
-        />
-      </mesh>
       <mesh geometry={copper} receiveShadow>
         <meshPhysicalMaterial
           color="#c57a2f"
@@ -192,12 +182,12 @@ function CopperCurrent({
         />
       </mesh>
       {points.slice(1).map(([x, z], pointIndex) => (
-        <group key={`${x}-${z}-${pointIndex}`} position={[x, 0.126, z]}>
+        <group key={`${x}-${z}-${pointIndex}`} position={[x, 0.094, z]}>
           <mesh>
-            <cylinderGeometry args={[0.058, 0.058, 0.018, 24]} />
+            <cylinderGeometry args={[0.058, 0.058, 0.016, 24]} />
             <meshPhysicalMaterial color="#c87a2e" metalness={1} roughness={0.2} clearcoat={0.4} />
           </mesh>
-          <mesh position-y={0.011}>
+          <mesh position-y={0.012}>
             <cylinderGeometry args={[0.024, 0.024, 0.008, 20]} />
             <meshStandardMaterial
               color={index % 5 === 0 ? "#ffe985" : "#aaffef"}
@@ -208,7 +198,7 @@ function CopperCurrent({
           </mesh>
         </group>
       ))}
-      <mesh geometry={auraGeometry} position-y={0.014} renderOrder={7}>
+      <mesh geometry={auraGeometry} position-y={0.018} renderOrder={7}>
         <shaderMaterial
           ref={aura}
           vertexShader={vertexShader}
@@ -220,7 +210,7 @@ function CopperCurrent({
           toneMapped={false}
         />
       </mesh>
-      <mesh geometry={coreGeometry} position-y={0.014} renderOrder={8}>
+      <mesh geometry={coreGeometry} position-y={0.018} renderOrder={8}>
         <shaderMaterial
           ref={core}
           vertexShader={vertexShader}
@@ -516,21 +506,62 @@ function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
   return <>{arcs.map(({ line, index }) => <primitive key={index} object={line} renderOrder={11} />)}</>;
 }
 
+function CarvedBoardSurface() {
+  const geometry = useMemo(() => {
+    const evaluator = new Evaluator();
+    evaluator.useGroups = false;
+
+    const baseGeometry = new RoundedBoxGeometry(6, 0.19, 4.2, 5, 0.16);
+    baseGeometry.translate(0, 0.015, 0);
+    let board = new Brush(baseGeometry);
+    board.updateMatrixWorld();
+
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const points of lanes) {
+      for (let pointIndex = 0; pointIndex < points.length - 1; pointIndex += 1) {
+        const [startX, startZ] = points[pointIndex];
+        const [endX, endZ] = points[pointIndex + 1];
+        const start = new THREE.Vector3(startX, 0.116, startZ);
+        const end = new THREE.Vector3(endX, 0.116, endZ);
+        const direction = end.clone().sub(start);
+        const cutterGeometry = new THREE.CapsuleGeometry(0.045, direction.length(), 3, 8);
+        const cutter = new Brush(cutterGeometry);
+        cutter.position.copy(start).add(end).multiplyScalar(0.5);
+        cutter.quaternion.setFromUnitVectors(up, direction.normalize());
+        cutter.updateMatrixWorld();
+        const previousGeometry = board.geometry;
+        board = evaluator.evaluate(board, cutter, SUBTRACTION);
+        board.updateMatrixWorld();
+        if (previousGeometry !== baseGeometry) previousGeometry.dispose();
+        cutterGeometry.dispose();
+      }
+    }
+
+    board.geometry.computeVertexNormals();
+    board.geometry.computeBoundingSphere();
+    return board.geometry;
+  }, []);
+
+  return (
+    <mesh geometry={geometry} receiveShadow castShadow>
+      <meshPhysicalMaterial
+        color="#053f31"
+        metalness={0.24}
+        roughness={0.3}
+        clearcoat={0.72}
+        clearcoatRoughness={0.25}
+      />
+    </mesh>
+  );
+}
+
 function RealisticBoard({ power }: { power: MutableRefObject<number> }) {
   return (
     <group>
       <RoundedBox args={[6.04, 0.2, 4.24]} radius={0.17} smoothness={6} position-y={-0.035} receiveShadow castShadow>
         <meshPhysicalMaterial color="#7a3f1d" metalness={0.65} roughness={0.28} clearcoat={0.25} />
       </RoundedBox>
-      <RoundedBox args={[6, 0.19, 4.2]} radius={0.16} smoothness={6} position-y={0.015} receiveShadow castShadow>
-        <meshPhysicalMaterial
-          color="#053f31"
-          metalness={0.24}
-          roughness={0.3}
-          clearcoat={0.72}
-          clearcoatRoughness={0.25}
-        />
-      </RoundedBox>
+      <CarvedBoardSurface />
       {[
         [-2.72, -1.8], [-2.72, 1.8], [2.72, -1.8], [2.72, 1.8],
       ].map(([x, z]) => (
