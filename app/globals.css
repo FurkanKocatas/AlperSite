@@ -167,7 +167,6 @@ button { font: inherit; }
 }
 .intro-film-video {
   opacity: 0;
-  transition: opacity 1s ease-in-out;
 }
 .intro-film-video--visible { opacity: 1; }
 .intro-film-shade {

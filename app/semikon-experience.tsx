@@ -103,56 +103,32 @@ function SectionCircuit({ alternate = false }: { alternate?: boolean }) {
   );
 }
 
-function SeamlessLoopVideo() {
-  const firstVideo = useRef<HTMLVideoElement>(null);
-  const secondVideo = useRef<HTMLVideoElement>(null);
-  const activeVideo = useRef(0);
-  const crossfading = useRef(false);
-  const resetTimer = useRef<number | null>(null);
+function PingPongLoopVideo() {
+  const forwardVideo = useRef<HTMLVideoElement>(null);
+  const reverseVideo = useRef<HTMLVideoElement>(null);
   const [visibleVideo, setVisibleVideo] = useState(0);
 
   useEffect(() => {
-    const videos = [firstVideo.current, secondVideo.current];
+    const videos = [forwardVideo.current, reverseVideo.current];
     if (!videos[0] || !videos[1]) return;
 
-    const crossfadeToNext = () => {
-      if (crossfading.current) return;
-      crossfading.current = true;
-
-      const currentIndex = activeVideo.current;
+    const playNext = (currentIndex: number) => {
       const nextIndex = currentIndex === 0 ? 1 : 0;
       const current = videos[currentIndex]!;
       const next = videos[nextIndex]!;
 
       next.currentTime = 0;
-      void next.play().catch(() => undefined);
-      setVisibleVideo(nextIndex);
-
-      resetTimer.current = window.setTimeout(() => {
+      void next.play().then(() => {
+        setVisibleVideo(nextIndex);
         current.pause();
         current.currentTime = 0;
-        activeVideo.current = nextIndex;
-        crossfading.current = false;
-      }, 1000);
+      }).catch(() => undefined);
     };
 
     const cleanups = videos.map((video, index) => {
-      const handleTimeUpdate = () => {
-        if (
-          index === activeVideo.current &&
-          Number.isFinite(video!.duration) &&
-          video!.duration - video!.currentTime <= 1.15
-        ) {
-          crossfadeToNext();
-        }
-      };
-      const handleEnded = () => {
-        if (index === activeVideo.current) crossfadeToNext();
-      };
-      video!.addEventListener("timeupdate", handleTimeUpdate);
+      const handleEnded = () => playNext(index);
       video!.addEventListener("ended", handleEnded);
       return () => {
-        video!.removeEventListener("timeupdate", handleTimeUpdate);
         video!.removeEventListener("ended", handleEnded);
       };
     });
@@ -160,14 +136,13 @@ function SeamlessLoopVideo() {
     void videos[0].play().catch(() => undefined);
     return () => {
       cleanups.forEach((cleanup) => cleanup());
-      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
     };
   }, []);
 
   return (
     <div className="intro-film-media" aria-hidden="true">
       <video
-        ref={firstVideo}
+        ref={forwardVideo}
         className={`intro-film-video ${visibleVideo === 0 ? "intro-film-video--visible" : ""}`}
         autoPlay
         muted
@@ -178,13 +153,13 @@ function SeamlessLoopVideo() {
         <source src="/assets/SemikonVideo.mp4" type="video/mp4" />
       </video>
       <video
-        ref={secondVideo}
+        ref={reverseVideo}
         className={`intro-film-video ${visibleVideo === 1 ? "intro-film-video--visible" : ""}`}
         muted
         playsInline
         preload="auto"
       >
-        <source src="/assets/SemikonVideo.mp4" type="video/mp4" />
+        <source src="/assets/SemikonVideo-reverse.mp4" type="video/mp4" />
       </video>
     </div>
   );
@@ -304,7 +279,7 @@ export default function SemikonExperience() {
           style={{ y: filmY, scale: filmScale, opacity: filmOpacity }}
           aria-label="Semikon elektronik kart tanıtım filmi"
         >
-          <SeamlessLoopVideo />
+          <PingPongLoopVideo />
           <div className="intro-film-shade" aria-hidden="true" />
           <div className="intro-film-meta">
             <span>SEMİKON / SYSTEM BOOT</span>
