@@ -121,6 +121,74 @@ function PingPongLoopVideo() {
   );
 }
 
+function EngineeringGallery() {
+  const galleryRef = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: galleryRef,
+    offset: ["start end", "end start"],
+  });
+  const leftX = useSpring(
+    useTransform(scrollYProgress, [0, 0.5, 1], [-110, 0, 24]),
+    { stiffness: 75, damping: 24, mass: 0.55 },
+  );
+  const centerY = useSpring(
+    useTransform(scrollYProgress, [0, 0.5, 1], [62, 0, -28]),
+    { stiffness: 75, damping: 24, mass: 0.55 },
+  );
+  const rightX = useSpring(
+    useTransform(scrollYProgress, [0, 0.5, 1], [110, 0, -24]),
+    { stiffness: 75, damping: 24, mass: 0.55 },
+  );
+
+  return (
+    <section
+      className="engineering-gallery"
+      ref={galleryRef}
+      aria-labelledby="engineering-gallery-title"
+    >
+      <div className="engineering-gallery-head">
+        <div>
+          <div className="section-index">ÜRETİMİN İÇİNDEN</div>
+          <h2 id="engineering-gallery-title">Detayda başlayan<br /><em>mühendislik.</em></h2>
+        </div>
+        <p>
+          Tasarım, doğrulama ve üretimin her katmanında aynı hassasiyet:
+          doğru bileşen, temiz sinyal ve üretime hazır sonuç.
+        </p>
+      </div>
+      <div className="engineering-gallery-grid">
+        <motion.figure className="engineering-shot engineering-shot--left" style={{ x: leftX }}>
+          <div className="engineering-shot-media">
+            <img
+              src="/assets/pcb-macro-components.jpg"
+              alt="Elektronik kart üzerindeki güç bileşenlerinin makro görünümü"
+            />
+          </div>
+          <figcaption><span>GÜÇ ELEKTRONİĞİ</span><strong>Bileşen / katman</strong></figcaption>
+        </motion.figure>
+        <motion.figure className="engineering-shot engineering-shot--center" style={{ y: centerY }}>
+          <div className="engineering-shot-media">
+            <img
+              src="/assets/pcb-closeup-lab.jpg"
+              alt="Yeşil baskı devre kartının yakın plan görünümü"
+            />
+          </div>
+          <figcaption><span>PCB TASARIMI</span><strong>İz / sinyal</strong></figcaption>
+        </motion.figure>
+        <motion.figure className="engineering-shot engineering-shot--right" style={{ x: rightX }}>
+          <div className="engineering-shot-media">
+            <img
+              src="/assets/pcb-black-macro.jpg"
+              alt="İşlemci ve çevre bileşenleri bulunan elektronik kart"
+            />
+          </div>
+          <figcaption><span>DOĞRULAMA</span><strong>Ölçüm / test</strong></figcaption>
+        </motion.figure>
+      </div>
+    </section>
+  );
+}
+
 export default function SemikonExperience() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -181,7 +249,7 @@ export default function SemikonExperience() {
             href={["#about", "#services", "#process", "#contact"][i]}
             onClick={() => setMenuOpen(false)}
           >
-            <span>0{i + 1}</span>{item}
+            {item}
           </a>
         ))}
       </div>
@@ -250,7 +318,7 @@ export default function SemikonExperience() {
 
       <section className="manifesto circuit-section circuit-section--light" id="about">
         <SectionCircuit />
-        <div className="section-index">/ 01 — BİZ KİMİZ</div>
+        <div className="section-index">BİZ KİMİZ</div>
         <div className="manifesto-signal" aria-hidden="true">
           <span />
           <i />
@@ -297,7 +365,7 @@ export default function SemikonExperience() {
       <section className="services circuit-section circuit-section--light" id="services">
         <SectionCircuit alternate />
         <div className="services-kicker">
-          <div className="section-index">/ 02 — YETENEKLER</div>
+          <div className="section-index">YETENEKLER</div>
           <span>SEMİKON / CAPABILITIES / 2026</span>
         </div>
         <div className="services-editorial-head">
@@ -310,14 +378,13 @@ export default function SemikonExperience() {
             return (
               <article className={`service-card service-card--${service.no}`} key={service.no}>
                 <div className="service-card-top">
-                  <span>{service.no}</span>
                   <Icon strokeWidth={1.2} />
                 </div>
                 <small>{service.label}</small>
                 <h3>{service.title}</h3>
                 <p>{service.copy}</p>
                 <div className="service-card-foot">
-                  <span>DETAY / {service.no}</span>
+                  <span>HİZMET DETAYI</span>
                   <ArrowDownRight />
                 </div>
               </article>
@@ -326,19 +393,20 @@ export default function SemikonExperience() {
         </div>
       </section>
 
+      <EngineeringGallery />
+
       <section className="process circuit-section" id="process">
         <SectionCircuit />
         <div className="process-glow" aria-hidden="true" />
-        <div className="section-index">/ 03 — FİKİRDEN ÜRÜNE</div>
+        <div className="section-index">FİKİRDEN ÜRÜNE</div>
         <div className="process-intro">
           <h2>Bir elektrik<br /><span>ürüne dönüşürken.</span></h2>
           <p>Her başarılı ürün doğru mühendislik süreciyle başlar. Sinyali adım adım takip edin.</p>
         </div>
         <div className="stage-line">
-          {stages.map(([no, title, copy], index) => (
-            <article className="stage" key={no}>
+          {stages.map(([, title, copy], index) => (
+            <article className="stage" key={title}>
               <div className="stage-node">
-                <span>{no}</span>
                 {index === 0 && <i className="stage-pulse" />}
               </div>
               <h3>{title}</h3>
@@ -355,12 +423,12 @@ export default function SemikonExperience() {
             <span>SEM</span><i /><i /><i /><i />
           </div>
           <div>
-            <div className="section-index">/ 04 — MÜHENDİSLİK STANDARDI</div>
+            <div className="section-index">MÜHENDİSLİK STANDARDI</div>
             <h2>Milimetrenin<br />ötesinde düşünürüz.</h2>
             <p>Kalite, süreklilik ve güvenlik; tasarladığımız her devrenin değişmez üç bileşeni.</p>
           </div>
           <div className="quality-metrics">
-            <div><span>Katman</span><strong>01—32</strong></div>
+            <div><span>Katman</span><strong>1—32</strong></div>
             <div><span>Sinyal</span><strong>ANALOG / DİJİTAL</strong></div>
             <div><span>Çıktı</span><strong>ÜRETİME HAZIR</strong></div>
           </div>
@@ -370,14 +438,14 @@ export default function SemikonExperience() {
       <section className="faq circuit-section">
         <SectionCircuit />
         <div>
-          <div className="section-index">/ 05 — MERAK ETTİKLERİNİZ</div>
+          <div className="section-index">MERAK ETTİKLERİNİZ</div>
           <h2>Siz sorun.<br /><em>Biz cevaplayalım.</em></h2>
           <Zap className="faq-bolt" />
         </div>
         <div className="faq-list">
           {faqs.map(([question, answer], index) => (
             <details key={question} open={index === 0}>
-              <summary><span>0{index + 1}</span>{question}<ChevronDown /></summary>
+              <summary>{question}<ChevronDown /></summary>
               <p>{answer}</p>
             </details>
           ))}
@@ -387,7 +455,7 @@ export default function SemikonExperience() {
       <section className="contact circuit-section circuit-section--yellow" id="contact">
         <SectionCircuit alternate />
         <div className="contact-noise" aria-hidden="true" />
-        <div className="section-index">/ 06 — BAĞLANTI KURUN</div>
+        <div className="section-index">BAĞLANTI KURUN</div>
         <div className="contact-headline">
           <span>FİKRİNİZ</span>
           <strong>DEVREYE GİRSİN.</strong>
