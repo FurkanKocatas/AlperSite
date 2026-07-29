@@ -172,15 +172,6 @@ export default function SemikonExperience() {
         </div>
         <div className="hero-vignette" aria-hidden="true" />
         <div className="hero-copy">
-          <motion.div
-            className="eyebrow"
-            initial={{ opacity: 0, y: 12 }}
-            animate={loaded ? { opacity: 1, y: 0 } : {}}
-            transition={{ delay: 0.25 }}
-          >
-            <span className="live-dot" />
-            KONYA · ELEKTRONİK MÜHENDİSLİK
-          </motion.div>
           <h1 aria-label="Fikrinizi akıma dönüştürüyoruz">
             <motion.span initial={{ y: "110%" }} animate={loaded ? { y: 0 } : {}}>FİKRİNİZİ</motion.span>
             <motion.span initial={{ y: "110%" }} animate={loaded ? { y: 0 } : {}} transition={{ delay: 0.08 }}>AKIMA</motion.span>
@@ -194,7 +185,7 @@ export default function SemikonExperience() {
           >
             <p>Elektronik projelerinize fikirden seri üretime kadar güvenilir, hızlı ve sahada çalışan çözümler.</p>
             <a className="magnetic-button" href="#contact">
-              <span>TEKLİF ALIN</span>
+              <span>PROJENİZİ KONUŞALIM</span>
               <ArrowRight size={19} />
             </a>
           </motion.div>
@@ -215,12 +206,29 @@ export default function SemikonExperience() {
       <section className="manifesto circuit-section circuit-section--light" id="about">
         <SectionCircuit />
         <div className="section-index">/ 01 — BİZ KİMİZ</div>
+        <div className="manifesto-signal" aria-hidden="true">
+          <span />
+          <i />
+          <b>98.7 MHz</b>
+        </div>
         <div className="manifesto-layout">
-          <div className="manifesto-title">
+          <motion.div
+            className="manifesto-title"
+            initial={{ opacity: 0, x: -30 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.45 }}
+            transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+          >
             <span>Biz sadece</span>
             <strong>devre çizmiyoruz.</strong>
-          </div>
-          <div className="manifesto-copy">
+          </motion.div>
+          <motion.div
+            className="manifesto-copy"
+            initial={{ opacity: 0, y: 24 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.35 }}
+            transition={{ duration: 0.65, delay: 0.12 }}
+          >
             <p>
               Fikrinizi sağlam, güvenilir ve sahada çalışır hale getiriyoruz.
               Yüksek hassasiyet gerektiren projelerde teknik performansla görsel
@@ -231,7 +239,7 @@ export default function SemikonExperience() {
               <div><strong>7+</strong><span>Yıl deneyim</span></div>
               <div><strong>1000+</strong><span>Mutlu müşteri</span></div>
             </div>
-          </div>
+          </motion.div>
         </div>
         <div className="marquee" aria-hidden="true">
           <div>
@@ -241,25 +249,32 @@ export default function SemikonExperience() {
         </div>
       </section>
 
-      <section className="services circuit-section" id="services">
+      <section className="services circuit-section circuit-section--light" id="services">
         <SectionCircuit alternate />
-        <div className="section-heading">
+        <div className="services-kicker">
           <div className="section-index">/ 02 — YETENEKLER</div>
-          <h2>Elektroniğin her<br />katmanında <em>biz varız.</em></h2>
+          <span>SEMİKON / CAPABILITIES / 2026</span>
         </div>
-        <div className="service-list">
+        <div className="services-editorial-head">
+          <h2>Fikirden karta.<br /><em>Karttan ürüne.</em></h2>
+          <p>Donanım geliştirme sürecini bölmeden; tasarım, doğrulama ve üretimi aynı mühendislik disiplini altında yönetiyoruz.</p>
+        </div>
+        <div className="service-grid">
           {services.map((service) => {
             const Icon = service.icon;
             return (
-              <article className="service-item" key={service.no}>
-                <span className="service-no">{service.no}</span>
-                <div className="service-icon"><Icon strokeWidth={1.3} /></div>
-                <div className="service-name">
-                  <small>{service.label}</small>
-                  <h3>{service.title}</h3>
+              <article className={`service-card service-card--${service.no}`} key={service.no}>
+                <div className="service-card-top">
+                  <span>{service.no}</span>
+                  <Icon strokeWidth={1.2} />
                 </div>
+                <small>{service.label}</small>
+                <h3>{service.title}</h3>
                 <p>{service.copy}</p>
-                <div className="service-arrow"><ArrowDownRight /></div>
+                <div className="service-card-foot">
+                  <span>DETAY / {service.no}</span>
+                  <ArrowDownRight />
+                </div>
               </article>
             );
           })}
