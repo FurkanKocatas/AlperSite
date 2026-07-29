@@ -363,10 +363,20 @@ export default function SemikonExperience() {
 
       <section className="manifesto circuit-section circuit-section--light" id="about">
         <div className="section-index">BİZ KİMİZ</div>
-        <div className="manifesto-signal" aria-hidden="true">
-          <span />
-          <i />
-          <b>98.7 MHz</b>
+        <div className="automation-module" aria-hidden="true">
+          <div className="automation-module-head">
+            <span>SEM / CTRL-24</span>
+            <i />
+          </div>
+          <div className="automation-module-display">
+            <small>LINE INPUT</small>
+            <strong>24.0V</strong>
+            <b>LIVE</b>
+          </div>
+          <div className="automation-module-terminals">
+            {Array.from({ length: 6 }, (_, index) => <i key={index} />)}
+          </div>
+          <div className="automation-module-bus"><i /><i /><i /></div>
         </div>
         <div className="manifesto-layout">
           <motion.div

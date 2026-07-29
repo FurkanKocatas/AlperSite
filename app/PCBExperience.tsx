@@ -83,8 +83,8 @@ function PostProcessing() {
     const next = new EffectComposer(gl, { multisampling: 0 });
     next.addPass(new RenderPass(scene, camera));
     const bloom = new BloomEffect({
-      intensity: 2.35,
-      luminanceThreshold: 0.38,
+      intensity: 2.7,
+      luminanceThreshold: 0.32,
       luminanceSmoothing: 0.18,
       mipmapBlur: true,
       radius: 0.8,
@@ -131,11 +131,11 @@ function CopperCurrent({
     [curve]
   );
   const coreGeometry = useMemo(
-    () => new THREE.TubeGeometry(curve, 100, 0.008, 5, false),
+    () => new THREE.TubeGeometry(curve, 100, 0.01, 5, false),
     [curve]
   );
   const auraGeometry = useMemo(
-    () => new THREE.TubeGeometry(curve, 100, 0.046, 7, false),
+    () => new THREE.TubeGeometry(curve, 100, 0.052, 7, false),
     [curve]
   );
   const coreUniforms = useMemo(
@@ -190,7 +190,7 @@ function CopperCurrent({
             <meshStandardMaterial
               color="#fff422"
               emissive="#fff422"
-              emissiveIntensity={2.5}
+              emissiveIntensity={3.2}
               toneMapped={false}
             />
           </mesh>
