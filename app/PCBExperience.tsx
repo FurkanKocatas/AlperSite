@@ -2,29 +2,41 @@
 
 import { Canvas, ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import {
+  ContactShadows,
   Environment,
   OrbitControls,
   RoundedBox,
-  useGLTF,
 } from "@react-three/drei";
-import { MutableRefObject, Suspense, useMemo, useRef } from "react";
+import {
+  BloomEffect,
+  EffectComposer,
+  EffectPass,
+  RenderPass,
+} from "postprocessing";
+import {
+  MutableRefObject,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+} from "react";
 import * as THREE from "three";
 
 type LanePoint = [number, number];
 
 const lanes: LanePoint[][] = [
-  [[-0.58, 0.48], [-1.02, 0.48], [-1.02, 0.94], [-1.68, 0.94], [-1.68, 2.92]],
-  [[-0.66, 0.26], [-1.28, 0.26], [-1.28, 0.56], [-1.82, 0.56]],
-  [[-0.66, 0.02], [-1.42, 0.02], [-1.42, -0.36], [-1.82, -0.36]],
-  [[-0.66, -0.24], [-1.14, -0.24], [-1.14, -0.88], [-1.68, -0.88], [-1.68, -2.92]],
-  [[-0.5, -0.58], [-0.5, -1.18], [-0.92, -1.18], [-0.92, -2.92]],
-  [[0.58, 0.48], [1.04, 0.48], [1.04, 1.02], [1.7, 1.02], [1.7, 2.92]],
-  [[0.66, 0.25], [1.28, 0.25], [1.28, 0.62], [1.82, 0.62]],
-  [[0.66, 0.0], [1.46, 0.0], [1.46, -0.34], [1.82, -0.34]],
-  [[0.66, -0.25], [1.15, -0.25], [1.15, -0.94], [1.7, -0.94], [1.7, -2.92]],
-  [[0.5, -0.58], [0.5, -1.24], [0.96, -1.24], [0.96, -2.92]],
-  [[-0.28, 0.66], [-0.28, 1.38], [-0.72, 1.38], [-0.72, 2.92]],
-  [[0.28, 0.66], [0.28, 1.48], [0.76, 1.48], [0.76, 2.92]],
+  [[-0.62, 0.48], [-1.15, 0.48], [-1.15, 1.1], [-2.55, 1.1], [-2.55, 1.72]],
+  [[-0.68, 0.3], [-1.45, 0.3], [-1.45, 0.72], [-2.78, 0.72]],
+  [[-0.7, 0.08], [-1.82, 0.08], [-1.82, -0.46], [-2.78, -0.46]],
+  [[-0.68, -0.25], [-1.24, -0.25], [-1.24, -1.2], [-2.55, -1.2], [-2.55, -1.72]],
+  [[-0.46, -0.62], [-0.46, -1.38], [-1.02, -1.38], [-1.02, -1.82]],
+  [[0.62, 0.48], [1.05, 0.48], [1.05, 1.22], [2.48, 1.22], [2.48, 1.72]],
+  [[0.68, 0.28], [1.4, 0.28], [1.4, 0.78], [2.78, 0.78]],
+  [[0.7, 0.04], [1.75, 0.04], [1.75, -0.52], [2.78, -0.52]],
+  [[0.68, -0.27], [1.22, -0.27], [1.22, -1.08], [2.58, -1.08], [2.58, -1.72]],
+  [[0.44, -0.62], [0.44, -1.44], [1.05, -1.44], [1.05, -1.82]],
+  [[-0.3, 0.64], [-0.3, 1.42], [-0.82, 1.42], [-0.82, 1.82]],
+  [[0.3, 0.64], [0.3, 1.52], [0.82, 1.52], [0.82, 1.82]],
 ];
 
 const vertexShader = `
@@ -35,103 +47,156 @@ const vertexShader = `
   }
 `;
 
-const fragmentShader = `
+const currentShader = `
   uniform float uTime;
-  uniform float uIntensity;
+  uniform float uPower;
   uniform float uAura;
   uniform vec3 uColor;
   varying vec2 vUv;
 
-  float hash(float n) {
-    return fract(sin(n) * 43758.5453123);
+  float pulse(float phase, float center, float width) {
+    float d = min(abs(phase - center), 1.0 - abs(phase - center));
+    return exp(-pow(d / width, 2.0));
   }
 
   void main() {
-    float laneNoise = hash(floor(vUv.x * 90.0) + floor(uTime * 22.0));
-    float currentA = fract(vUv.x - uTime * (0.36 + uIntensity * 0.055));
-    float currentB = fract(vUv.x - uTime * 0.23 + 0.47);
-    float headA = smoothstep(0.68, 0.82, currentA) * (1.0 - smoothstep(0.82, 0.98, currentA));
-    float headB = smoothstep(0.76, 0.88, currentB) * (1.0 - smoothstep(0.88, 0.99, currentB));
-    float filament = 0.55 + 0.45 * sin(vUv.x * 230.0 - uTime * 31.0 + laneNoise * 5.0);
-    float energy = 0.09 + headA + headB * 0.72;
-    energy *= mix(0.74, 1.15, filament);
-    energy *= uIntensity;
+    float phase = fract(vUv.x - uTime * (0.34 + uPower * 0.035));
+    float primary = pulse(phase, 0.76, 0.055);
+    float tail = pulse(phase, 0.61, 0.14) * 0.35;
+    float secondary = pulse(fract(phase + 0.47), 0.76, 0.035) * 0.58;
+    float highFrequency = 0.83 + sin(vUv.x * 340.0 - uTime * 58.0) * 0.17;
+    float energy = (primary + tail + secondary) * highFrequency * uPower;
+    float alive = 0.018 + energy;
+    vec3 hot = mix(uColor, vec3(1.0, 0.995, 0.88), min(1.0, primary * 1.8));
 
-    vec3 whiteHot = mix(uColor, vec3(1.0), min(1.0, headA + headB));
-    float alpha = uAura > 0.5 ? energy * 0.19 : min(1.0, energy * 1.2);
-    gl_FragColor = vec4(whiteHot * (1.2 + energy * 2.6), alpha);
+    if (uAura > 0.5) {
+      gl_FragColor = vec4(hot * (1.6 + energy * 2.0), alive * 0.115);
+    } else {
+      gl_FragColor = vec4(hot * (2.8 + energy * 5.5), min(1.0, alive * 1.35));
+    }
   }
 `;
 
-function CurrentLane({
+function PostProcessing() {
+  const { gl, scene, camera, size } = useThree();
+  const composer = useMemo(() => {
+    const next = new EffectComposer(gl, { multisampling: 0 });
+    next.addPass(new RenderPass(scene, camera));
+    const bloom = new BloomEffect({
+      intensity: 1.65,
+      luminanceThreshold: 0.55,
+      luminanceSmoothing: 0.22,
+      mipmapBlur: true,
+      radius: 0.72,
+    });
+    next.addPass(new EffectPass(camera, bloom));
+    return next;
+  }, [camera, gl, scene]);
+
+  useEffect(() => {
+    composer.setSize(size.width, size.height);
+  }, [composer, size]);
+
+  useEffect(() => () => composer.dispose(), [composer]);
+  useFrame((_, delta) => composer.render(delta), 1);
+  return null;
+}
+
+function CopperCurrent({
   points,
   index,
-  voltage,
+  power,
 }: {
   points: LanePoint[];
   index: number;
-  voltage: MutableRefObject<number>;
+  power: MutableRefObject<number>;
 }) {
   const core = useRef<THREE.ShaderMaterial>(null);
   const aura = useRef<THREE.ShaderMaterial>(null);
   const color = useMemo(
-    () => new THREE.Color(index % 4 === 0 ? "#ffe600" : "#00ffd0"),
+    () => new THREE.Color(index % 5 === 0 ? "#ffd235" : "#50ffe0"),
     [index]
   );
   const curve = useMemo(
     () =>
       new THREE.CatmullRomCurve3(
-        points.map(([x, z]) => new THREE.Vector3(x, 0.25, z)),
+        points.map(([x, z]) => new THREE.Vector3(x, 0.151, z)),
         false,
         "centripetal"
       ),
     [points]
   );
+  const copper = useMemo(
+    () => new THREE.TubeGeometry(curve, 100, 0.019, 6, false),
+    [curve]
+  );
   const coreGeometry = useMemo(
-    () => new THREE.TubeGeometry(curve, 96, 0.022, 6, false),
+    () => new THREE.TubeGeometry(curve, 100, 0.008, 5, false),
     [curve]
   );
   const auraGeometry = useMemo(
-    () => new THREE.TubeGeometry(curve, 96, 0.09, 8, false),
+    () => new THREE.TubeGeometry(curve, 100, 0.046, 7, false),
     [curve]
+  );
+  const coreUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uPower: { value: 0.8 },
+      uAura: { value: 0 },
+      uColor: { value: color },
+    }),
+    [color]
+  );
+  const auraUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uPower: { value: 0.8 },
+      uAura: { value: 1 },
+      uColor: { value: color },
+    }),
+    [color]
   );
 
   useFrame(({ clock }) => {
-    const time = clock.getElapsedTime() + index * 0.11;
-    for (const material of [core.current, aura.current]) {
-      if (!material) continue;
-      material.uniforms.uTime.value = time;
-      material.uniforms.uIntensity.value = voltage.current;
+    const time = clock.getElapsedTime() + index * 0.083;
+    if (core.current) {
+      core.current.uniforms.uTime.value = time;
+      core.current.uniforms.uPower.value = power.current;
     }
-  });
-
-  const uniforms = (isAura: boolean) => ({
-    uTime: { value: 0 },
-    uIntensity: { value: 0.65 },
-    uAura: { value: isAura ? 1 : 0 },
-    uColor: { value: color },
+    if (aura.current) {
+      aura.current.uniforms.uTime.value = time;
+      aura.current.uniforms.uPower.value = power.current;
+    }
   });
 
   return (
     <>
-      <mesh geometry={auraGeometry} renderOrder={3}>
+      <mesh geometry={copper} position-y={-0.018} receiveShadow>
+        <meshPhysicalMaterial
+          color="#ad6e2e"
+          metalness={1}
+          roughness={0.27}
+          clearcoat={0.35}
+        />
+      </mesh>
+      <mesh geometry={auraGeometry} renderOrder={7}>
         <shaderMaterial
           ref={aura}
           vertexShader={vertexShader}
-          fragmentShader={fragmentShader}
-          uniforms={uniforms(true)}
+          fragmentShader={currentShader}
+          uniforms={auraUniforms}
           transparent
           blending={THREE.AdditiveBlending}
           depthWrite={false}
           toneMapped={false}
         />
       </mesh>
-      <mesh geometry={coreGeometry} renderOrder={4}>
+      <mesh geometry={coreGeometry} renderOrder={8}>
         <shaderMaterial
           ref={core}
           vertexShader={vertexShader}
-          fragmentShader={fragmentShader}
-          uniforms={uniforms(false)}
+          fragmentShader={currentShader}
+          uniforms={coreUniforms}
           transparent
           blending={THREE.AdditiveBlending}
           depthWrite={false}
@@ -142,193 +207,375 @@ function CurrentLane({
   );
 }
 
-function LightningFilaments({ voltage }: { voltage: MutableRefObject<number> }) {
+function SurfaceMountParts() {
+  const bodies = useRef<THREE.InstancedMesh>(null);
+  const leftContacts = useRef<THREE.InstancedMesh>(null);
+  const rightContacts = useRef<THREE.InstancedMesh>(null);
+  const placements = useMemo(() => {
+    const result: { x: number; z: number; angle: number }[] = [];
+    for (let i = 0; i < 68; i += 1) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const band = Math.floor(i / 2) % 17;
+      const x = side * (1.05 + (band % 4) * 0.42);
+      const z = -1.52 + (Math.floor(i / 8) % 8) * 0.43 + ((i * 7) % 3) * 0.035;
+      result.push({ x, z, angle: i % 3 === 0 ? Math.PI / 2 : 0 });
+    }
+    return result;
+  }, []);
+
+  useEffect(() => {
+    const dummy = new THREE.Object3D();
+    placements.forEach(({ x, z, angle }, index) => {
+      dummy.position.set(x, 0.19, z);
+      dummy.rotation.set(0, angle, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      bodies.current?.setMatrixAt(index, dummy.matrix);
+
+      const offsetX = Math.cos(angle) * 0.088;
+      const offsetZ = -Math.sin(angle) * 0.088;
+      dummy.position.set(x - offsetX, 0.19, z - offsetZ);
+      dummy.updateMatrix();
+      leftContacts.current?.setMatrixAt(index, dummy.matrix);
+      dummy.position.set(x + offsetX, 0.19, z + offsetZ);
+      dummy.updateMatrix();
+      rightContacts.current?.setMatrixAt(index, dummy.matrix);
+    });
+    for (const mesh of [bodies.current, leftContacts.current, rightContacts.current]) {
+      if (mesh) mesh.instanceMatrix.needsUpdate = true;
+    }
+  }, [placements]);
+
+  return (
+    <>
+      <instancedMesh ref={bodies} args={[undefined, undefined, placements.length]} castShadow>
+        <boxGeometry args={[0.15, 0.065, 0.072]} />
+        <meshStandardMaterial color="#121512" metalness={0.25} roughness={0.48} />
+      </instancedMesh>
+      <instancedMesh ref={leftContacts} args={[undefined, undefined, placements.length]} castShadow>
+        <boxGeometry args={[0.04, 0.069, 0.076]} />
+        <meshStandardMaterial color="#b9b6a8" metalness={0.94} roughness={0.24} />
+      </instancedMesh>
+      <instancedMesh ref={rightContacts} args={[undefined, undefined, placements.length]} castShadow>
+        <boxGeometry args={[0.04, 0.069, 0.076]} />
+        <meshStandardMaterial color="#b9b6a8" metalness={0.94} roughness={0.24} />
+      </instancedMesh>
+    </>
+  );
+}
+
+const capacitors: [number, number, number][] = [
+  [-2.32, 1.45, 0.12], [-2.02, 1.45, 0.12], [-1.72, 1.45, 0.1],
+  [1.68, 1.43, 0.13], [2.02, 1.43, 0.13], [2.36, 1.43, 0.1],
+  [-2.42, -1.35, 0.11], [-2.08, -1.35, 0.09], [2.15, -1.35, 0.12],
+  [2.48, -1.35, 0.1], [-0.92, 1.12, 0.085], [0.93, 1.12, 0.085],
+];
+
+function Capacitors() {
+  return (
+    <>
+      {capacitors.map(([x, z, radius], index) => (
+        <group key={`${x}-${z}`} position={[x, 0.23, z]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[radius, radius, 0.28, 24]} />
+            <meshPhysicalMaterial
+              color={index % 4 === 0 ? "#182f35" : "#151917"}
+              metalness={0.58}
+              roughness={0.3}
+              clearcoat={0.65}
+            />
+          </mesh>
+          <mesh position-y={0.142}>
+            <cylinderGeometry args={[radius * 0.88, radius * 0.88, 0.012, 24]} />
+            <meshStandardMaterial color="#aeb5af" metalness={1} roughness={0.2} />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+const chips: [number, number, number, number][] = [
+  [-2.1, 0.12, 0.56, 0.42],
+  [2.05, 0.1, 0.52, 0.46],
+  [-1.55, -0.93, 0.44, 0.32],
+  [1.62, -0.92, 0.6, 0.34],
+  [-1.52, 0.9, 0.42, 0.3],
+  [1.45, 0.92, 0.4, 0.3],
+];
+
+function IntegratedCircuits() {
+  return (
+    <>
+      {chips.map(([x, z, width, depth], chipIndex) => (
+        <group key={`${x}-${z}`} position={[x, 0.205, z]}>
+          <RoundedBox args={[width, 0.13, depth]} radius={0.035} smoothness={3} castShadow>
+            <meshPhysicalMaterial color="#090b0a" metalness={0.34} roughness={0.27} clearcoat={0.45} />
+          </RoundedBox>
+          {Array.from({ length: 7 }, (_, pin) => {
+            const offset = -width * 0.42 + pin * ((width * 0.84) / 6);
+            return (
+              <group key={pin}>
+                <mesh position={[offset, -0.025, depth / 2 + 0.036]}>
+                  <boxGeometry args={[0.026, 0.025, 0.09]} />
+                  <meshStandardMaterial color="#c8b782" metalness={1} roughness={0.22} />
+                </mesh>
+                <mesh position={[offset, -0.025, -depth / 2 - 0.036]}>
+                  <boxGeometry args={[0.026, 0.025, 0.09]} />
+                  <meshStandardMaterial color="#c8b782" metalness={1} roughness={0.22} />
+                </mesh>
+              </group>
+            );
+          })}
+          <mesh position={[-width * 0.31, 0.07, depth * 0.27]}>
+            <cylinderGeometry args={[0.025, 0.025, 0.008, 16]} />
+            <meshStandardMaterial color={chipIndex % 2 ? "#353a36" : "#5c625d"} roughness={0.42} />
+          </mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
+function Processor({ power }: { power: MutableRefObject<number> }) {
+  const die = useRef<THREE.MeshStandardMaterial>(null);
+  const glow = useRef<THREE.PointLight>(null);
+
+  useFrame(({ clock }) => {
+    const flicker = 0.92 + Math.sin(clock.elapsedTime * 43) * 0.04;
+    if (die.current) die.current.emissiveIntensity = (0.25 + power.current * 1.15) * flicker;
+    if (glow.current) glow.current.intensity = Math.max(0, power.current - 0.5) * 2.8;
+  });
+
+  return (
+    <group position={[0, 0.28, 0]}>
+      <RoundedBox args={[1.5, 0.16, 1.5]} radius={0.09} smoothness={5} castShadow>
+        <meshPhysicalMaterial color="#07100d" metalness={0.46} roughness={0.22} clearcoat={0.9} />
+      </RoundedBox>
+      <RoundedBox position-y={0.13} args={[1.14, 0.12, 1.14]} radius={0.075} smoothness={5} castShadow>
+        <meshPhysicalMaterial
+          color="#aca892"
+          metalness={0.94}
+          roughness={0.17}
+          clearcoat={0.55}
+          clearcoatRoughness={0.12}
+        />
+      </RoundedBox>
+      <RoundedBox position={[0, 0.205, 0]} args={[0.54, 0.035, 0.42]} radius={0.024} smoothness={3}>
+        <meshStandardMaterial
+          ref={die}
+          color="#163a34"
+          emissive="#35ffd9"
+          emissiveIntensity={1}
+          metalness={0.72}
+          roughness={0.12}
+          toneMapped={false}
+        />
+      </RoundedBox>
+      {Array.from({ length: 18 }, (_, index) => {
+        const offset = -0.64 + index * 0.075;
+        return (
+          <group key={index}>
+            <mesh position={[offset, -0.092, -0.77]}>
+              <boxGeometry args={[0.035, 0.025, 0.12]} />
+              <meshStandardMaterial color="#d29b36" metalness={1} roughness={0.18} />
+            </mesh>
+            <mesh position={[offset, -0.092, 0.77]}>
+              <boxGeometry args={[0.035, 0.025, 0.12]} />
+              <meshStandardMaterial color="#d29b36" metalness={1} roughness={0.18} />
+            </mesh>
+          </group>
+        );
+      })}
+      <pointLight ref={glow} position={[0, 0.7, 0]} color="#3affdf" intensity={2} distance={3.2} decay={2} />
+    </group>
+  );
+}
+
+function EdgeHardware() {
+  return (
+    <>
+      <group position={[-2.48, 0.29, -0.12]}>
+        {[-0.32, 0, 0.32].map((z) => (
+          <RoundedBox key={z} position={[0, 0, z]} args={[0.55, 0.43, 0.25]} radius={0.035} smoothness={3} castShadow>
+            <meshPhysicalMaterial color="#777e79" metalness={0.92} roughness={0.24} clearcoat={0.3} />
+          </RoundedBox>
+        ))}
+      </group>
+      <group position={[2.25, 0.23, 0]}>
+        {[-0.35, 0.35].map((z) => (
+          <group key={z} position={[0, 0, z]}>
+            <RoundedBox args={[0.82, 0.16, 0.16]} radius={0.035} smoothness={3} castShadow>
+              <meshStandardMaterial color="#171b19" metalness={0.22} roughness={0.42} />
+            </RoundedBox>
+            {Array.from({ length: 11 }, (_, pin) => (
+              <mesh key={pin} position={[-0.34 + pin * 0.068, 0.092, 0]}>
+                <boxGeometry args={[0.025, 0.05, 0.025]} />
+                <meshStandardMaterial color="#ba8b37" metalness={1} roughness={0.2} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </group>
+      <group position={[0, 0.22, -1.7]}>
+        {[-1.25, -0.72, 0.72, 1.25].map((x) => (
+          <RoundedBox key={x} position={[x, 0, 0]} args={[0.42, 0.13, 0.24]} radius={0.03} smoothness={3} castShadow>
+            <meshPhysicalMaterial color="#202723" metalness={0.6} roughness={0.3} clearcoat={0.3} />
+          </RoundedBox>
+        ))}
+      </group>
+    </>
+  );
+}
+
+function SurgeArcs({ power }: { power: MutableRefObject<number> }) {
   const arcs = useMemo(() => {
-    const endpoints = [
-      [new THREE.Vector3(-0.53, 0.48, 0.43), new THREE.Vector3(-1.12, 0.3, 0.73)],
-      [new THREE.Vector3(0.55, 0.45, 0.35), new THREE.Vector3(1.22, 0.27, 0.72)],
-      [new THREE.Vector3(-0.48, 0.46, -0.42), new THREE.Vector3(-1.05, 0.29, -0.9)],
-      [new THREE.Vector3(0.5, 0.47, -0.4), new THREE.Vector3(1.12, 0.28, -0.84)],
+    const targets = [
+      new THREE.Vector3(-1.58, 0.3, 0.92),
+      new THREE.Vector3(1.6, 0.32, 0.9),
+      new THREE.Vector3(-1.72, 0.26, -0.82),
+      new THREE.Vector3(1.82, 0.25, -0.75),
+      new THREE.Vector3(0.78, 0.28, 1.46),
     ];
-    return endpoints.map(([start, end], index) => {
+    return targets.map((target, index) => {
       const geometry = new THREE.BufferGeometry();
       const material = new THREE.LineBasicMaterial({
-        color: index === 0 ? "#fff36a" : "#bafff3",
+        color: new THREE.Color(index === 0 ? "#fff1a3" : "#b8fff2").multiplyScalar(4.5),
         transparent: true,
         opacity: 0,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         toneMapped: false,
       });
-      return { line: new THREE.Line(geometry, material), start, end, index };
+      return { line: new THREE.Line(geometry, material), target, index };
     });
   }, []);
+  const lastUpdate = useRef(0);
 
   useFrame(({ clock }) => {
-    const time = clock.getElapsedTime();
-    arcs.forEach(({ line, start, end, index }) => {
-      const points: THREE.Vector3[] = [];
-      const segments = 13;
-      for (let segment = 0; segment <= segments; segment++) {
-        const t = segment / segments;
-        const point = start.clone().lerp(end, t);
-        if (segment !== 0 && segment !== segments) {
-          const strength = Math.sin(t * Math.PI) * (0.026 + voltage.current * 0.017);
-          point.x += Math.sin(time * 34 + segment * 9.7 + index) * strength;
-          point.y += Math.cos(time * 39 + segment * 7.3) * strength;
-          point.z += Math.sin(time * 28 + segment * 12.1) * strength;
+    const now = clock.elapsedTime;
+    const strength = THREE.MathUtils.smoothstep(power.current, 1.0, 2.7);
+    if (now - lastUpdate.current > 0.038) {
+      lastUpdate.current = now;
+      arcs.forEach(({ line, target, index }) => {
+        const points: THREE.Vector3[] = [];
+        const start = new THREE.Vector3(
+          index % 2 ? 0.48 : -0.48,
+          0.47,
+          index > 3 ? 0.47 : index > 1 ? -0.42 : 0.4
+        );
+        for (let segment = 0; segment <= 17; segment += 1) {
+          const t = segment / 17;
+          const point = start.clone().lerp(target, t);
+          if (segment > 0 && segment < 17) {
+            const envelope = Math.sin(t * Math.PI) * (0.035 + strength * 0.035);
+            point.x += Math.sin(now * 91 + segment * 17.7 + index) * envelope;
+            point.y += Math.cos(now * 77 + segment * 11.3) * envelope;
+            point.z += Math.sin(now * 83 + segment * 23.1) * envelope;
+          }
+          points.push(point);
         }
-        points.push(point);
-      }
-      line.geometry.setFromPoints(points);
-      const flicker = Math.max(0, Math.sin(time * 15 + index * 1.7));
-      (line.material as THREE.LineBasicMaterial).opacity =
-        Math.max(0, voltage.current - 0.52) * (0.34 + flicker * 0.66);
+        line.geometry.setFromPoints(points);
+      });
+    }
+    arcs.forEach(({ line, index }) => {
+      const strobe = Math.sin(now * 63 + index * 8.4) > -0.15 ? 1 : 0.18;
+      (line.material as THREE.LineBasicMaterial).opacity = strength * strobe;
     });
   });
 
-  return (
-    <>
-      {arcs.map(({ line, index }) => <primitive key={index} object={line} renderOrder={5} />)}
-    </>
-  );
+  return <>{arcs.map(({ line, index }) => <primitive key={index} object={line} renderOrder={11} />)}</>;
 }
 
-function RealPCB() {
-  const { scene } = useGLTF("/assets/burrboard-real-pcb.glb");
-  const model = useMemo(() => {
-    const clone = scene.clone(true);
-    clone.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
-      const source = object.material as THREE.MeshStandardMaterial;
-      const material = source.clone();
-      material.envMapIntensity = 1.55;
-      material.roughness = Math.min(material.roughness ?? 0.5, 0.42);
-      object.material = material;
-    });
-    return clone;
-  }, [scene]);
-
+function RealisticBoard({ power }: { power: MutableRefObject<number> }) {
   return (
-    <group scale={76}>
-      <primitive object={model} position={[-0.2042922, -0.00076, -0.1026668]} />
-    </group>
-  );
-}
-
-function Processor({ voltage }: { voltage: MutableRefObject<number> }) {
-  const coreMaterial = useRef<THREE.MeshStandardMaterial>(null);
-  const processor = useRef<THREE.Group>(null);
-
-  useFrame(({ clock }) => {
-    const energy = voltage.current;
-    if (processor.current) {
-      processor.current.position.y =
-        0.31 + Math.sin(clock.getElapsedTime() * 2.1) * 0.008 + Math.max(0, energy - 1) * 0.045;
-    }
-    if (coreMaterial.current) {
-      coreMaterial.current.emissiveIntensity = 1.4 + energy * 4.8;
-    }
-  });
-
-  const contacts = Array.from({ length: 12 }, (_, index) => -0.5 + index * 0.091);
-
-  return (
-    <group ref={processor} position={[0, 0.31, 0]}>
-      <RoundedBox args={[1.42, 0.2, 1.42]} radius={0.1} smoothness={4} castShadow>
+    <group>
+      <RoundedBox args={[6.04, 0.2, 4.24]} radius={0.17} smoothness={6} position-y={-0.035} receiveShadow castShadow>
+        <meshPhysicalMaterial color="#7a3f1d" metalness={0.65} roughness={0.28} clearcoat={0.25} />
+      </RoundedBox>
+      <RoundedBox args={[6, 0.19, 4.2]} radius={0.16} smoothness={6} position-y={0.015} receiveShadow castShadow>
         <meshPhysicalMaterial
-          color="#080a09"
-          metalness={0.74}
-          roughness={0.2}
-          clearcoat={1}
-          clearcoatRoughness={0.14}
+          color="#053f31"
+          metalness={0.24}
+          roughness={0.3}
+          clearcoat={0.72}
+          clearcoatRoughness={0.25}
         />
       </RoundedBox>
-      <RoundedBox position={[0, 0.135, 0]} args={[1.08, 0.085, 1.08]} radius={0.055} smoothness={4}>
-        <meshPhysicalMaterial color="#9b927b" metalness={0.96} roughness={0.2} clearcoat={0.55} />
-      </RoundedBox>
-      <RoundedBox position={[0, 0.188, 0]} args={[0.62, 0.035, 0.42]} radius={0.025} smoothness={3}>
-        <meshStandardMaterial
-          ref={coreMaterial}
-          color="#00ffd0"
-          emissive="#00ffd0"
-          emissiveIntensity={3}
-          metalness={0.42}
-          roughness={0.16}
-          toneMapped={false}
-        />
-      </RoundedBox>
-      {contacts.map((offset) => (
-        <group key={offset}>
-          <mesh position={[offset, -0.08, -0.77]}>
-            <boxGeometry args={[0.045, 0.035, 0.2]} />
-            <meshStandardMaterial color="#e8b64e" metalness={1} roughness={0.2} />
+      {[
+        [-2.72, -1.8], [-2.72, 1.8], [2.72, -1.8], [2.72, 1.8],
+      ].map(([x, z]) => (
+        <group key={`${x}-${z}`} position={[x, 0.08, z]}>
+          <mesh rotation-x={Math.PI / 2}>
+            <cylinderGeometry args={[0.105, 0.105, 0.24, 30]} />
+            <meshStandardMaterial color="#020303" metalness={0.15} roughness={0.55} />
           </mesh>
-          <mesh position={[offset, -0.08, 0.77]}>
-            <boxGeometry args={[0.045, 0.035, 0.2]} />
-            <meshStandardMaterial color="#e8b64e" metalness={1} roughness={0.2} />
-          </mesh>
-          <mesh position={[-0.77, -0.08, offset]}>
-            <boxGeometry args={[0.2, 0.035, 0.045]} />
-            <meshStandardMaterial color="#e8b64e" metalness={1} roughness={0.2} />
-          </mesh>
-          <mesh position={[0.77, -0.08, offset]}>
-            <boxGeometry args={[0.2, 0.035, 0.045]} />
-            <meshStandardMaterial color="#e8b64e" metalness={1} roughness={0.2} />
+          <mesh position-y={-0.05} rotation-x={Math.PI / 2}>
+            <torusGeometry args={[0.105, 0.018, 12, 30]} />
+            <meshStandardMaterial color="#bd8346" metalness={1} roughness={0.24} />
           </mesh>
         </group>
       ))}
-      <pointLight position={[0, 0.7, 0]} color="#00ffd0" intensity={5} distance={3.8} />
+      {lanes.map((points, index) => (
+        <CopperCurrent key={index} points={points} index={index} power={power} />
+      ))}
+      <SurfaceMountParts />
+      <Capacitors />
+      <IntegratedCircuits />
+      <EdgeHardware />
+      <Processor power={power} />
+      <SurgeArcs power={power} />
     </group>
   );
 }
 
 function BoardAssembly() {
   const group = useRef<THREE.Group>(null);
-  const voltage = useRef(0.72);
-  const hovering = useRef(false);
+  const power = useRef(0.76);
+  const hover = useRef(false);
+  const surge = useRef(0);
   const { pointer } = useThree();
 
   useFrame(({ clock }, delta) => {
-    const baseline = hovering.current ? 1.05 : 0.72;
-    voltage.current = THREE.MathUtils.damp(voltage.current, baseline, 2.2, delta);
+    surge.current = THREE.MathUtils.damp(surge.current, 0, 2.5, delta);
+    const targetPower = Math.max(hover.current ? 1.14 : 0.76, surge.current);
+    power.current = THREE.MathUtils.damp(power.current, targetPower, 4.2, delta);
     if (!group.current) return;
     group.current.rotation.x = THREE.MathUtils.damp(
       group.current.rotation.x,
-      -0.7 + pointer.y * 0.045,
-      3,
+      -0.49 + pointer.y * 0.055,
+      2.4,
       delta
     );
     group.current.rotation.z = THREE.MathUtils.damp(
       group.current.rotation.z,
-      -0.05 + pointer.x * 0.055 + Math.sin(clock.getElapsedTime() * 0.25) * 0.008,
-      3,
+      -0.055 + pointer.x * 0.075 + Math.sin(clock.elapsedTime * 0.22) * 0.008,
+      2.4,
+      delta
+    );
+    group.current.rotation.y = THREE.MathUtils.damp(
+      group.current.rotation.y,
+      -0.12 + pointer.x * 0.035,
+      2.4,
       delta
     );
   });
 
   const overdrive = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
-    voltage.current = 2.25;
+    surge.current = 3.1;
   };
 
   return (
     <group
       ref={group}
-      position={[1.15, -0.15, 0]}
-      rotation={[-0.7, -0.12, -0.05]}
-      onPointerEnter={() => { hovering.current = true; }}
-      onPointerLeave={() => { hovering.current = false; }}
+      position={[1.02, -0.35, 0]}
+      rotation={[-0.49, -0.12, -0.055]}
+      onPointerEnter={() => { hover.current = true; }}
+      onPointerLeave={() => { hover.current = false; }}
       onPointerDown={overdrive}
     >
-      <RealPCB />
-      {lanes.map((points, index) => (
-        <CurrentLane key={index} points={points} index={index} voltage={voltage} />
-      ))}
-      <Processor voltage={voltage} />
-      <LightningFilaments voltage={voltage} />
+      <RealisticBoard power={power} />
     </group>
   );
 }
@@ -336,11 +583,25 @@ function BoardAssembly() {
 function Lighting() {
   return (
     <>
-      <ambientLight intensity={0.62} />
-      <directionalLight position={[3, 7, 5]} intensity={4.2} color="#f4fff9" castShadow />
-      <pointLight position={[-3, 2, 2]} intensity={18} distance={11} color="#00d9b0" />
-      <pointLight position={[4, 1, -3]} intensity={12} distance={9} color="#ffdf28" />
-      <Environment preset="city" />
+      <ambientLight intensity={0.2} />
+      <directionalLight
+        position={[2.5, 7, 5]}
+        intensity={4.8}
+        color="#fff8e9"
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.00015}
+      />
+      <spotLight
+        position={[-4, 5, 3]}
+        intensity={70}
+        angle={0.48}
+        penumbra={0.8}
+        distance={14}
+        color="#8effe6"
+      />
+      <pointLight position={[4, 1.2, -2]} intensity={18} distance={8} color="#ffc94d" decay={2} />
+      <Environment preset="warehouse" environmentIntensity={0.8} />
     </>
   );
 }
@@ -348,28 +609,42 @@ function Lighting() {
 export default function PCBExperience() {
   return (
     <Canvas
-      camera={{ position: [0, 4.35, 9.2], fov: 38 }}
-      dpr={[1, 1.7]}
-      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
+      camera={{ position: [0.1, 4.7, 8.8], fov: 36 }}
+      dpr={[1, 1.8]}
+      gl={{
+        antialias: true,
+        alpha: true,
+        powerPreference: "high-performance",
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 0.92,
+      }}
       shadows
       style={{ cursor: "grab" }}
     >
       <Lighting />
       <Suspense fallback={null}>
         <BoardAssembly />
+        <ContactShadows
+          position={[1, -1.72, 0]}
+          opacity={0.62}
+          scale={10}
+          blur={2.2}
+          far={4}
+          color="#00130e"
+        />
       </Suspense>
       <OrbitControls
         makeDefault
         enablePan={false}
         enableZoom={false}
-        minPolarAngle={Math.PI / 2.8}
-        maxPolarAngle={Math.PI / 1.9}
+        minPolarAngle={Math.PI / 3.1}
+        maxPolarAngle={Math.PI / 1.85}
+        minAzimuthAngle={-0.55}
+        maxAzimuthAngle={0.55}
         target={[1, 0, 0]}
-        autoRotate
-        autoRotateSpeed={0.12}
+        dampingFactor={0.07}
       />
+      <PostProcessing />
     </Canvas>
   );
 }
-
-useGLTF.preload("/assets/burrboard-real-pcb.glb");
