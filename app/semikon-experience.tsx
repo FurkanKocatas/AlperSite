@@ -104,62 +104,18 @@ function SectionCircuit({ alternate = false }: { alternate?: boolean }) {
 }
 
 function PingPongLoopVideo() {
-  const forwardVideo = useRef<HTMLVideoElement>(null);
-  const reverseVideo = useRef<HTMLVideoElement>(null);
-  const [visibleVideo, setVisibleVideo] = useState(0);
-
-  useEffect(() => {
-    const videos = [forwardVideo.current, reverseVideo.current];
-    if (!videos[0] || !videos[1]) return;
-
-    const playNext = (currentIndex: number) => {
-      const nextIndex = currentIndex === 0 ? 1 : 0;
-      const current = videos[currentIndex]!;
-      const next = videos[nextIndex]!;
-
-      next.currentTime = 0;
-      void next.play().then(() => {
-        setVisibleVideo(nextIndex);
-        current.pause();
-        current.currentTime = 0;
-      }).catch(() => undefined);
-    };
-
-    const cleanups = videos.map((video, index) => {
-      const handleEnded = () => playNext(index);
-      video!.addEventListener("ended", handleEnded);
-      return () => {
-        video!.removeEventListener("ended", handleEnded);
-      };
-    });
-
-    void videos[0].play().catch(() => undefined);
-    return () => {
-      cleanups.forEach((cleanup) => cleanup());
-    };
-  }, []);
-
   return (
     <div className="intro-film-media" aria-hidden="true">
       <video
-        ref={forwardVideo}
-        className={`intro-film-video ${visibleVideo === 0 ? "intro-film-video--visible" : ""}`}
+        className="intro-film-video intro-film-video--visible"
         autoPlay
         muted
+        loop
         playsInline
         preload="auto"
         poster="/assets/semikon-video-poster.jpg"
       >
-        <source src="/assets/SemikonVideo.mp4" type="video/mp4" />
-      </video>
-      <video
-        ref={reverseVideo}
-        className={`intro-film-video ${visibleVideo === 1 ? "intro-film-video--visible" : ""}`}
-        muted
-        playsInline
-        preload="auto"
-      >
-        <source src="/assets/SemikonVideo-reverse.mp4" type="video/mp4" />
+        <source src="/assets/SemikonVideo-pingpong.mp4" type="video/mp4" />
       </video>
     </div>
   );
