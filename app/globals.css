@@ -438,12 +438,13 @@ button { font: inherit; }
   min-height: 760px;
   background: #0d1513;
   overflow: hidden;
-  padding-top: clamp(62px, 7vw, 105px);
+  padding-top: 0;
 }
 .process:before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(37,246,210,.16) 1px, transparent 1px); background-size: 28px 28px; opacity: .18; }
 .process-glow { position: absolute; width: 700px; height: 700px; border-radius: 50%; filter: blur(120px); background: rgba(0,255,187,.11); top: -350px; left: 35%; }
 .process > * { position: relative; }
-.process-intro { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin: 65px 0 120px; }
+.process .section-index { padding-top: 20px; }
+.process-intro { display: flex; align-items: end; justify-content: space-between; gap: 30px; margin: 30px 0 92px; }
 .process h2 span { color: var(--cyan); font-weight: 330; }
 .process-intro > p { width: 320px; color: #9aa59f; line-height: 1.55; }
 .stage-line { display: grid; grid-template-columns: repeat(4,1fr); position: relative; }
